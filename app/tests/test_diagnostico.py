@@ -23,19 +23,14 @@ import traceback
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import _isolated  # noqa: F401 — dados fictícios, rede bloqueada, sessão de teste
-
-import _suitec
-
-import flet as ft
-
 import _controles
+import _isolated  # noqa: F401 — dados fictícios, rede bloqueada, sessão de teste
+import _suitec
+import flet as ft
 from _pagina import PaginaFalsa
 from config import APP_NAME, APP_VERSION
-from services import crypto, diagnostico
-from services import session_scope
+from services import crypto, diagnostico, session_scope
 from services.api_client import APIError
-
 
 # Via(s) de tools/vias.py coberta(s) por cada bloco (lido por tools/testar_vias.py).
 COBERTURA = {
@@ -96,14 +91,17 @@ def test_registro_traz_tela_acao_e_rastro():
         registro = diagnostico.erro(erro, "ação")
     ok(registro["tela"] == "Ficha da ave", f"tela no registro: {registro.get('tela')}")
     ok(registro["acao"] == "Excluir ave", f"ação no registro: {registro.get('acao')}")
-    ok(registro["tipo"] == "KeyError" and registro["mensagem"] == "'id'",
-       f"tipo e mensagem: {registro.get('tipo')}: {registro.get('mensagem')}")
+    ok(
+        registro["tipo"] == "KeyError" and registro["mensagem"] == "'id'",
+        f"tipo e mensagem: {registro.get('tipo')}: {registro.get('mensagem')}",
+    )
     rastro = registro["rastro"]
-    ok(re.search(r"tests/test_diagnostico\.py:\d+ em _falar_com_banco$", rastro[-1]) is not None,
-       f"o rastro termina onde a exceção nasceu: {rastro}")
+    ok(
+        re.search(r"tests/test_diagnostico\.py:\d+ em _falar_com_banco$", rastro[-1]) is not None,
+        f"o rastro termina onde a exceção nasceu: {rastro}",
+    )
     ok(all(_QUADRO.match(quadro) for quadro in rastro), f"só arquivo, linha e função: {rastro}")
-    ok("id" not in " ".join(quadro.split(" em ")[0] for quadro in rastro),
-       "nenhum valor de variável no rastro")
+    ok("id" not in " ".join(quadro.split(" em ")[0] for quadro in rastro), "nenhum valor de variável no rastro")
 
     # O contexto levado para a thread em que a ação roda (marcar/no_contexto).
     diagnostico.tela("Cadastro de ave")
@@ -114,28 +112,35 @@ def test_registro_traz_tela_acao_e_rastro():
     def _na_thread():
         with diagnostico.no_contexto(marcado):
             resultados.append(diagnostico.erro(ValueError("gravar"), "ação"))
+
     threading.Thread(target=_na_thread).start()
     _controles.esperar(lambda: len(resultados) == 1)
-    ok(resultados[0]["tela"] == "Cadastro de ave" and resultados[0]["acao"] == "Salvar",
-       "a thread da ação enxerga a tela e o botão do momento do toque")
+    ok(
+        resultados[0]["tela"] == "Cadastro de ave" and resultados[0]["acao"] == "Salvar",
+        "a thread da ação enxerga a tela e o botão do momento do toque",
+    )
 
     # Fora de uma ação, vale a tela aberta agora.
     registro = diagnostico.erro(ValueError("dado errado"), "sincronização")
-    ok(registro["tela"] == "Painel" and registro["acao"] == "",
-       "sem ação em curso, só a tela")
+    ok(registro["tela"] == "Painel" and registro["acao"] == "", "sem ação em curso, só a tela")
 
 
 def test_erro_esperado_nao_e_registrado():
     diagnostico.tela("Entrada")
-    ok(diagnostico.erro(APIError("Sem contato com o servidor.", is_network=True)) == {},
-       "falta de rede não é erro a registrar")
-    ok(diagnostico.erro(session_scope.SessionChanged("A sessão mudou")) == {},
-       "troca de conta no meio de uma tarefa não é erro a registrar")
+    ok(
+        diagnostico.erro(APIError("Sem contato com o servidor.", is_network=True)) == {},
+        "falta de rede não é erro a registrar",
+    )
+    ok(
+        diagnostico.erro(session_scope.SessionChanged("A sessão mudou")) == {},
+        "troca de conta no meio de uma tarefa não é erro a registrar",
+    )
     ok(diagnostico.erros() == [], "nada foi registrado")
-    ok(diagnostico.erro(APIError("Erro interno.", 503))["tipo"] == "APIError",
-       "erro do servidor é registrado")
-    ok(diagnostico.erro(APIError("Falha na sincronização: TypeError: x"))["tipo"] == "APIError",
-       "falha convertida pela sincronização é registrada")
+    ok(diagnostico.erro(APIError("Erro interno.", 503))["tipo"] == "APIError", "erro do servidor é registrado")
+    ok(
+        diagnostico.erro(APIError("Falha na sincronização: TypeError: x"))["tipo"] == "APIError",
+        "falha convertida pela sincronização é registrada",
+    )
 
 
 def test_repeticao_conta_e_limite_guarda_os_recentes():
@@ -150,43 +155,45 @@ def test_repeticao_conta_e_limite_guarda_os_recentes():
         diagnostico.erro(ValueError(f"erro {numero}"), "ação")
     lista = diagnostico.erros()
     ok(len(lista) == diagnostico.MAX_ERROS, f"fica só os últimos {diagnostico.MAX_ERROS}")
-    ok(lista[0]["mensagem"] == f"erro {diagnostico.MAX_ERROS + 9}",
-       "o mais recente vem primeiro")
+    ok(lista[0]["mensagem"] == f"erro {diagnostico.MAX_ERROS + 9}", "o mais recente vem primeiro")
 
     # A mesma exceção passando por duas camadas (funil da ação e aviso do Flet).
     diagnostico.limpar()
     err = _acao_do_criador()
     diagnostico.erro(err, "ação")
-    diagnostico.texto("".join(traceback.format_exception(type(err), err, err.__traceback__)),
-                      "toque")
+    diagnostico.texto("".join(traceback.format_exception(type(err), err, err.__traceback__)), "toque")
     ok(len(diagnostico.erros()) == 1, "a queda que o Flet reporta não duplica o registro")
-    diagnostico.texto("Traceback (most recent call last):\n  File \"x.py\", line 3, in f\n"
-                      "RuntimeError: outra coisa", "toque")
+    diagnostico.texto(
+        'Traceback (most recent call last):\n  File "x.py", line 3, in f\nRuntimeError: outra coisa', "toque"
+    )
     lista = diagnostico.erros()
-    ok(len(lista) == 2 and lista[0]["tipo"] == "RuntimeError"
-       and lista[0]["rastro"] == ["x.py:3 em f"],
-       f"texto de queda do Flet vira registro: {lista[0] if lista else lista}")
+    ok(
+        len(lista) == 2 and lista[0]["tipo"] == "RuntimeError" and lista[0]["rastro"] == ["x.py:3 em f"],
+        f"texto de queda do Flet vira registro: {lista[0] if lista else lista}",
+    )
 
 
 def test_registro_sobrevive_a_reiniciar():
     diagnostico.tela("Painel")
-    diagnostico.erro(_levantada(TypeError("'NoneType' object is not subscriptable")),
-                     "sincronização")
+    diagnostico.erro(_levantada(TypeError("'NoneType' object is not subscriptable")), "sincronização")
     caminho = Path(diagnostico._arquivo())
     ok(caminho.exists(), "o registro é gravado no aparelho")
     ok(crypto.e_cifrado(caminho.read_text(encoding="utf-8")), "e cifrado, como os demais arquivos")
 
-    diagnostico.carregar()      # o que acontece ao abrir o app de novo
+    diagnostico.carregar()  # o que acontece ao abrir o app de novo
     lista = diagnostico.erros()
-    ok(len(lista) == 1 and lista[0]["tela"] == "Painel" and lista[0]["tipo"] == "TypeError",
-       "o erro de uma execução anterior aparece depois de reiniciar")
+    ok(
+        len(lista) == 1 and lista[0]["tela"] == "Painel" and lista[0]["tipo"] == "TypeError",
+        "o erro de uma execução anterior aparece depois de reiniciar",
+    )
 
     relatorio = diagnostico.relatorio()
     ok("AppFLY" in relatorio and "Tela aberta: Painel" in relatorio, "cabeçalho com versão e tela")
-    ok(re.search(r"\[\d{2}/\d{2}/\d{4} \d{2}:\d{2}:\d{2}\] Painel\n", relatorio) is not None,
-       f"cada erro com data, hora e tela: {relatorio!r}")
-    ok("TypeError: 'NoneType' object is not subscriptable" in relatorio,
-       "o erro aparece no relatório")
+    ok(
+        re.search(r"\[\d{2}/\d{2}/\d{4} \d{2}:\d{2}:\d{2}\] Painel\n", relatorio) is not None,
+        f"cada erro com data, hora e tela: {relatorio!r}",
+    )
+    ok("TypeError: 'NoneType' object is not subscriptable" in relatorio, "o erro aparece no relatório")
     ok("Android" in relatorio, "plataforma informada no relatório")
     ok("test_diagnostico.py:" in relatorio, "o rastro vai no relatório")
 
@@ -203,8 +210,10 @@ def test_excecao_que_ninguem_tratou():
         thread.start()
         thread.join(5)
     lista = diagnostico.erros()
-    ok(len(lista) == 1 and lista[0]["origem"] == "thread em segundo plano"
-       and lista[0]["tipo"] == "KeyError", f"exceção em thread é registrada: {lista}")
+    ok(
+        len(lista) == 1 and lista[0]["origem"] == "thread em segundo plano" and lista[0]["tipo"] == "KeyError",
+        f"exceção em thread é registrada: {lista}",
+    )
 
     # Loop da interface (o que roda depois de um toque ou de uma resposta).
     caidos = []
@@ -214,20 +223,23 @@ def test_excecao_que_ninguem_tratou():
 
         def _anterior(_loop, ctx):
             caidos.append(ctx.get("exception"))
+
         loop.set_exception_handler(_anterior)
         diagnostico.instalar("android")
 
         def _tarefa():
             raise ValueError("durante a atualização da tela")
+
         loop.call_soon(_tarefa)
         await asyncio.sleep(0.05)
 
     asyncio.run(_rodar())
-    ok(len(caidos) == 1 and isinstance(caidos[0], ValueError),
-       "o handler que já estava no loop continua sendo chamado")
+    ok(len(caidos) == 1 and isinstance(caidos[0], ValueError), "o handler que já estava no loop continua sendo chamado")
     lista = diagnostico.erros()
-    ok(lista[0]["origem"] == "loop da interface" and lista[0]["tipo"] == "ValueError",
-       f"exceção no loop é registrada: {lista[0] if lista else lista}")
+    ok(
+        lista[0]["origem"] == "loop da interface" and lista[0]["tipo"] == "ValueError",
+        f"exceção no loop é registrada: {lista[0] if lista else lista}",
+    )
 
     # Processo (o gancho do interpretador); o handler original só imprime.
     with contextlib.redirect_stderr(io.StringIO()):
@@ -249,14 +261,18 @@ def test_falha_interna_nunca_derruba():
         registro = diagnostico.erro(ValueError("com o disco cheio"), "ação")
     finally:
         crypto.cifrar_texto = real
-    ok(registro["tipo"] == "ValueError" and len(diagnostico.erros()) == 2,
-       "sem conseguir gravar, o registro fica na memória e o app segue")
+    ok(
+        registro["tipo"] == "ValueError" and len(diagnostico.erros()) == 2,
+        "sem conseguir gravar, o registro fica na memória e o app segue",
+    )
 
     guardar = diagnostico._guardar
     diagnostico._guardar = lambda registro: 1 / 0
     try:
-        ok(diagnostico.erro(ValueError("registro quebrado"), "ação") == {},
-           "falha dentro do diagnóstico não vira exceção")
+        ok(
+            diagnostico.erro(ValueError("registro quebrado"), "ação") == {},
+            "falha dentro do diagnóstico não vira exceção",
+        )
         ok(diagnostico.texto("ValueError: x", "toque") == {}, "idem no texto de queda")
     finally:
         diagnostico._guardar = guardar
@@ -269,8 +285,10 @@ def test_falha_interna_nunca_derruba():
         diagnostico.proteger(_falar_com_banco, "abrir tela")()
     except KeyError as err:
         ok(str(err) == "'id'", "a exceção original chega intacta")
-        ok(len(diagnostico.erros()) == 1 and diagnostico.erros()[0]["origem"] == "abrir tela",
-           "e fica registrada com a origem")
+        ok(
+            len(diagnostico.erros()) == 1 and diagnostico.erros()[0]["origem"] == "abrir tela",
+            "e fica registrada com a origem",
+        )
     else:
         raise AssertionError("proteger engoliu a exceção")
     ok(diagnostico.proteger(lambda: 7, "x")() == 7, "sem erro, devolve o resultado")
@@ -294,6 +312,7 @@ def test_dialogo_mostra_lista_e_entrega_relatorio():
     real_copiar, real_compartilhar = dlg_mod._copiar, dlg_mod._compartilhar
     dlg_mod._copiar, dlg_mod._compartilhar = _copiar, _compartilhar
     try:
+
         async def _cenario():
             # Os toques acontecem dentro de um loop (como no app): o que
             # o manipulador aguarda roda em seguida.
@@ -310,39 +329,36 @@ def test_dialogo_mostra_lista_e_entrega_relatorio():
                 return "\n".join(_controles.textos(dialog))
 
             ok(page.dialogos == [dialog], "o diálogo abre na página")
-            ok(dialog.bgcolor == "#1F2937" and dialog.scrollable,
-               "no formato do app modelo: diálogo escuro, que rola")
+            ok(dialog.bgcolor == "#1F2937" and dialog.scrollable, "no formato do app modelo: diálogo escuro, que rola")
             ok("Tela aberta: Painel" in _texto(), f"a tela aberta aparece: {_texto()[:120]}")
             ok(f"Versão: {APP_NAME} {APP_VERSION}" in _texto(), "a versão do app aparece")
-            ok("online" in _texto() or "offline" in _texto(),
-               "a situação da sincronização aparece")
-            ok(aviso.value.startswith("Confira antes de compartilhar."),
-               "avisa o que o relatório traz")
+            ok("online" in _texto() or "offline" in _texto(), "a situação da sincronização aparece")
+            ok(aviso.value.startswith("Confira antes de compartilhar."), "avisa o que o relatório traz")
             textos = _controles.textos(dialog)
-            ok(any("ValueError: primeiro" in t for t in textos)
-               and any("TypeError: segundo" in t for t in textos), "os erros estão na lista")
-            ok(textos.index("TypeError: segundo") < textos.index("ValueError: primeiro"),
-               "o mais recente vem primeiro")
-            ok(any("test_diagnostico.py:" in t for t in textos),
-               "o rastro aparece (dobrado) em cada erro")
+            ok(
+                any("ValueError: primeiro" in t for t in textos) and any("TypeError: segundo" in t for t in textos),
+                "os erros estão na lista",
+            )
+            ok(textos.index("TypeError: segundo") < textos.index("ValueError: primeiro"), "o mais recente vem primeiro")
+            ok(any("test_diagnostico.py:" in t for t in textos), "o rastro aparece (dobrado) em cada erro")
 
             await _tocar_em("Copiar relatório")
-            ok(len(copiados) == 1 and "TypeError: segundo" in copiados[0]
-               and "ValueError: primeiro" in copiados[0],
-               "copiar entrega o relatório com os erros")
-            ok(aviso.value == "Relatório copiado. Cole na conversa com o suporte.",
-               "aviso de copiado aparece")
+            ok(
+                len(copiados) == 1 and "TypeError: segundo" in copiados[0] and "ValueError: primeiro" in copiados[0],
+                "copiar entrega o relatório com os erros",
+            )
+            ok(aviso.value == "Relatório copiado. Cole na conversa com o suporte.", "aviso de copiado aparece")
 
             await _tocar_em("Compartilhar")
-            ok(len(compartilhados) == 1 and "ValueError: primeiro" in compartilhados[0],
-               "compartilhar entrega o relatório")
+            ok(
+                len(compartilhados) == 1 and "ValueError: primeiro" in compartilhados[0],
+                "compartilhar entrega o relatório",
+            )
 
             _controles.tocar(_controles.botao(dialog, "Apagar registros"))
             ok(limpos == [1] and diagnostico.erros() == [], "apagar limpa os registros")
-            ok("Sem erros" in _texto() and "Nenhum erro registrado" in _texto(),
-               "e o diálogo remonta sem os erros")
-            ok(not _controles.botao(dialog, "Apagar registros").visible,
-               "sem erros, o botão de apagar some")
+            ok("Sem erros" in _texto() and "Nenhum erro registrado" in _texto(), "e o diálogo remonta sem os erros")
+            ok(not _controles.botao(dialog, "Apagar registros").visible, "sem erros, o botão de apagar some")
 
             _controles.tocar(_controles.botao(dialog, "Fechar"))
             ok(page.dialogos == [], "Fechar fecha o diálogo")
@@ -353,19 +369,23 @@ def test_dialogo_mostra_lista_e_entrega_relatorio():
             # próprio diagnóstico.
             async def _quebrar(page, texto):
                 raise RuntimeError("sem área de transferência")
+
             dlg_mod._copiar = _quebrar
             diagnostico.limpar()
             dialog = dlg_mod.open_diagnostico(page)
             aviso = dialog.content.content.controls[0]
             await _tocar_em("Copiar relatório")
-            ok(aviso.value == "Não foi possível copiar. Selecione o texto acima e copie.",
-               "falha ao copiar aparece no diálogo")
-            ok(len(diagnostico.erros()) == 1
-               and diagnostico.erros()[0]["origem"] == "copiar o diagnóstico",
-               "e fica registrada")
+            ok(
+                aviso.value == "Não foi possível copiar. Selecione o texto acima e copie.",
+                "falha ao copiar aparece no diálogo",
+            )
+            ok(
+                len(diagnostico.erros()) == 1 and diagnostico.erros()[0]["origem"] == "copiar o diagnóstico",
+                "e fica registrada",
+            )
             # Aberto sem ao_limpar (antes de entrar): não oferece apagar.
-            ok(not _controles.botao(dialog, "Apagar registros").visible,
-               "sem ao_limpar, o diálogo não oferece apagar")
+            ok(not _controles.botao(dialog, "Apagar registros").visible, "sem ao_limpar, o diálogo não oferece apagar")
+
         asyncio.run(_cenario())
     finally:
         dlg_mod._copiar, dlg_mod._compartilhar = real_copiar, real_compartilhar
@@ -377,19 +397,25 @@ def test_dialogo_mostra_lista_e_entrega_relatorio():
 
         async def set(self, value):
             guardados.append(value)
+
         ft.Clipboard.set = set
         try:
             page = PaginaFalsa()
             await dlg_mod._copiar(page, "texto do relatório")
             ok(guardados == ["texto do relatório"], "o texto vai para a área de transferência")
             clipboard = page.services[0]
-            ok(isinstance(clipboard, ft.Clipboard) and page._appfly_clipboard is clipboard,
-               "o serviço fica guardado na página")
+            ok(
+                isinstance(clipboard, ft.Clipboard) and page._appfly_clipboard is clipboard,
+                "o serviço fica guardado na página",
+            )
             await dlg_mod._copiar(page, "de novo")
-            ok(len(page.services) == 1 and guardados == ["texto do relatório", "de novo"],
-               "e é reaproveitado no toque seguinte")
+            ok(
+                len(page.services) == 1 and guardados == ["texto do relatório", "de novo"],
+                "e é reaproveitado no toque seguinte",
+            )
         finally:
             ft.Clipboard.set = real
+
     asyncio.run(_pela_area_de_transferencia())
 
     # Sem erros, o diálogo explica; sem on_limpar, não oferece apagar.

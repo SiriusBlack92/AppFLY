@@ -40,8 +40,7 @@ def main(escopo: dict, limpar=None, args=(), ao_falhar=None) -> int:
     servidor, por exemplo)."""
     _preparar_saida()
     arquivo = os.path.abspath(escopo["__file__"])
-    testes = [(nome, valor) for nome, valor in sorted(escopo.items())
-              if nome.startswith("test_") and callable(valor)]
+    testes = [(nome, valor) for nome, valor in sorted(escopo.items()) if nome.startswith("test_") and callable(valor)]
     falhas = []
     for nome, teste in testes:
         if limpar is not None:
@@ -74,8 +73,7 @@ def main(escopo: dict, limpar=None, args=(), ao_falhar=None) -> int:
     contagem = escopo.get("_contagem")
     verificados = escopo.get("_verificacoes", 0) or (contagem["n"] if contagem else 0)
     if falhas:
-        print(f"\nRESULTADO: FALHOU — {len(falhas)} de {len(testes)} blocos caíram: "
-              f"{', '.join(falhas)}")
+        print(f"\nRESULTADO: FALHOU — {len(falhas)} de {len(testes)} blocos caíram: {', '.join(falhas)}")
         return 1
     print(f"\nRESULTADO: {verificados} verificações passaram em {len(testes)} blocos")
     return 0
@@ -95,8 +93,7 @@ def _onde_caiu(err: BaseException, arquivo: str) -> str:
         except Exception:
             pass
         atual = getattr(atual, "__cause__", None)
-    quadro = next((q for q in reversed(quadros)
-                   if os.path.abspath(q.filename) == arquivo and q.name != "ok"), None)
+    quadro = next((q for q in reversed(quadros) if os.path.abspath(q.filename) == arquivo and q.name != "ok"), None)
     if quadro is None:
         return os.path.basename(arquivo)
     return f"{os.path.basename(arquivo)}:{quadro.lineno}"

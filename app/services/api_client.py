@@ -8,24 +8,27 @@
 import threading
 
 import requests
-
 from config import API_BASE_URL, APP_VERSION
 
 # Resultado da tentativa de renovar o access token.
 RENOVOU = "renovou"
-SEM_REDE = "sem_rede"      # sem contato: NÃO é falha de sessão
-RECUSADO = "recusado"      # o servidor recusou: a sessão terminou
+SEM_REDE = "sem_rede"  # sem contato: NÃO é falha de sessão
+RECUSADO = "recusado"  # o servidor recusou: a sessão terminou
 
 _ROTULOS = {
-    "name": "Nome", "email": "E-mail", "password": "Senha",
-    "old_password": "Senha atual", "new_password": "Nova senha",
-    "code": "Código", "refresh": "Sessão", "records": "Registros",
+    "name": "Nome",
+    "email": "E-mail",
+    "password": "Senha",
+    "old_password": "Senha atual",
+    "new_password": "Nova senha",
+    "code": "Código",
+    "refresh": "Sessão",
+    "records": "Registros",
 }
 
 
 class APIError(Exception):
-    def __init__(self, message: str, status_code: int = 0, is_network: bool = False,
-                 campos: dict = None):
+    def __init__(self, message: str, status_code: int = 0, is_network: bool = False, campos: dict = None):
         super().__init__(message)
         self.message = message
         self.status_code = status_code
@@ -41,9 +44,7 @@ def erro_autenticacao_definitivo(err) -> bool:
     """True apenas quando o SERVIDOR respondeu (com internet) que a
     sessão é inválida (401/403). Falha de rede e instabilidade (5xx)
     NÃO deslogam — o criador pode estar no canaril sem conexão."""
-    return (isinstance(err, APIError)
-            and not err.is_network
-            and err.status_code in (401, 403))
+    return isinstance(err, APIError) and not err.is_network and err.status_code in (401, 403)
 
 
 def _mensagem_de_erro(payload) -> tuple[str, dict]:
@@ -69,9 +70,10 @@ def _mensagem_de_erro(payload) -> tuple[str, dict]:
         campos[str(chave)] = textos[0]
     if not campos:
         return "Não foi possível concluir. Tente novamente.", {}
-    partes = [texto if chave in ("non_field_errors", "detail")
-              else f"{_ROTULOS.get(chave, chave)}: {texto}"
-              for chave, texto in campos.items()]
+    partes = [
+        texto if chave in ("non_field_errors", "detail") else f"{_ROTULOS.get(chave, chave)}: {texto}"
+        for chave, texto in campos.items()
+    ]
     return "; ".join(partes), campos
 
 
@@ -85,11 +87,15 @@ def _mensagem_de_limite(resp) -> str:
         espera = 0
     if espera >= 120:
         minutos = max(1, round(espera / 60))
-        return (f"Muitas tentativas. Aguarde cerca de {minutos} "
-                f"{'minuto' if minutos == 1 else 'minutos'} e tente novamente.")
+        return (
+            f"Muitas tentativas. Aguarde cerca de {minutos} "
+            f"{'minuto' if minutos == 1 else 'minutos'} e tente novamente."
+        )
     if espera >= 5:
-        return (f"Muitas tentativas. Aguarde cerca de {espera} "
-                f"{'segundo' if espera == 1 else 'segundos'} e tente novamente.")
+        return (
+            f"Muitas tentativas. Aguarde cerca de {espera} "
+            f"{'segundo' if espera == 1 else 'segundos'} e tente novamente."
+        )
     return "Muitas tentativas. Aguarde alguns minutos e tente novamente."
 
 
@@ -103,11 +109,13 @@ class APIClient:
         # O refresh troca a cada uso: quem não guardar o novo perde a sessão.
         self.ao_renovar = None
         self._session = requests.Session()
-        self._session.headers.update({
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-            "User-Agent": f"AppFLY/{APP_VERSION}",
-        })
+        self._session.headers.update(
+            {
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "User-Agent": f"AppFLY/{APP_VERSION}",
+            }
+        )
 
     def set_tokens(self, access: str, refresh: str):
         with self._lock:
@@ -165,6 +173,11 @@ class APIClient:
                 try:
                     self.ao_renovar(self._access_token, self._refresh_token)
                 except Exception as err:
+                    # Sem gravar o par novo, a sessão morre quando o access
+                    # vencer: o suporte precisa ver esse erro.
+                    from services import diagnostico
+
+                    diagnostico.erro(err, "guardar os tokens renovados")
                     print(f"[API] ao_renovar: {type(err).__name__}: {err}", flush=True)
             return RENOVOU
 
@@ -176,9 +189,7 @@ class APIClient:
         try:
             with self._lock:
                 if not public:
-                    cabecalhos.setdefault(
-                        "Authorization",
-                        f"Bearer {self._access_token}" if self._access_token else "")
+                    cabecalhos.setdefault("Authorization", f"Bearer {self._access_token}" if self._access_token else "")
                 usado = self._access_token
             resp = self._session.request(method, url, timeout=20, headers=cabecalhos, **kwargs)
 
@@ -187,13 +198,14 @@ class APIClient:
                 if resultado == SEM_REDE:
                     raise APIError(
                         "Sem contato com o servidor. Verifique sua conexão; "
-                        "seus dados continuam salvos neste aparelho.", is_network=True)
+                        "seus dados continuam salvos neste aparelho.",
+                        is_network=True,
+                    )
                 if resultado == RENOVOU:
                     with self._lock:
                         token_novo = self._access_token
                     cabecalhos["Authorization"] = f"Bearer {token_novo}"
-                    resp = self._session.request(
-                        method, url, timeout=20, headers=cabecalhos, **kwargs)
+                    resp = self._session.request(method, url, timeout=20, headers=cabecalhos, **kwargs)
 
             if resp.status_code >= 400:
                 try:
@@ -212,27 +224,30 @@ class APIClient:
 
         except APIError:
             raise
-        except requests.exceptions.ConnectionError:
+        except requests.exceptions.ConnectionError as exc:
             raise APIError(
-                "Sem contato com o servidor. Verifique sua conexão; "
-                "seus dados continuam salvos neste aparelho.", is_network=True)
-        except requests.exceptions.Timeout:
-            raise APIError("O servidor demorou para responder. Tente novamente em instantes.",
-                           is_network=True)
+                "Sem contato com o servidor. Verifique sua conexão; seus dados continuam salvos neste aparelho.",
+                is_network=True,
+            ) from exc
+        except requests.exceptions.Timeout as exc:
+            raise APIError("O servidor demorou para responder. Tente novamente em instantes.", is_network=True) from exc
         except Exception as e:
-            raise APIError(f"Erro inesperado: {str(e)}")
+            raise APIError(f"Erro inesperado: {str(e)}") from e
 
     # ----------------------------------------------------------
     # Conta
     # ----------------------------------------------------------
 
     def register(self, nome: str, email: str, senha: str) -> dict:
-        return self._request("POST", "/auth/register/", public=True, json={
-            "name": nome, "email": email, "password": senha, "accepted_terms": True})
+        return self._request(
+            "POST",
+            "/auth/register/",
+            public=True,
+            json={"name": nome, "email": email, "password": senha, "accepted_terms": True},
+        )
 
     def login(self, email: str, senha: str) -> dict:
-        return self._request("POST", "/auth/login/", public=True,
-                             json={"email": email, "password": senha})
+        return self._request("POST", "/auth/login/", public=True, json={"email": email, "password": senha})
 
     def me(self) -> dict:
         return self._request("GET", "/auth/me/")
@@ -244,20 +259,25 @@ class APIClient:
         return self._request("POST", "/auth/resend-code/", json={})
 
     def forgot_password(self, email: str) -> dict:
-        return self._request("POST", "/auth/forgot-password/", public=True,
-                             json={"email": email})
+        return self._request("POST", "/auth/forgot-password/", public=True, json={"email": email})
 
     def reset_password(self, email: str, codigo: str, nova_senha: str) -> dict:
-        return self._request("POST", "/auth/reset-password/", public=True, json={
-            "email": email, "code": codigo, "new_password": nova_senha})
+        return self._request(
+            "POST",
+            "/auth/reset-password/",
+            public=True,
+            json={"email": email, "code": codigo, "new_password": nova_senha},
+        )
 
     def change_password(self, senha_atual: str, nova_senha: str) -> dict:
         """Troca a senha e invalida as outras sessões; a deste aparelho continua."""
         with self._lock:
             refresh = self._refresh_token
-        return self._request("POST", "/auth/change-password/", json={
-            "old_password": senha_atual, "new_password": nova_senha,
-            "refresh": refresh})
+        return self._request(
+            "POST",
+            "/auth/change-password/",
+            json={"old_password": senha_atual, "new_password": nova_senha, "refresh": refresh},
+        )
 
     def logout(self) -> dict:
         with self._lock:
@@ -294,8 +314,8 @@ class APIClient:
         offline; não passa por _request para nunca tentar renovar token."""
         try:
             resp = self._session.get(
-                f"{self.base_url}/health/", timeout=6,
-                headers={"Authorization": ""}, allow_redirects=False)
+                f"{self.base_url}/health/", timeout=6, headers={"Authorization": ""}, allow_redirects=False
+            )
             return resp.status_code == 200
         except requests.RequestException:
             return False

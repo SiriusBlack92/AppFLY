@@ -17,12 +17,10 @@ import traceback
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import _isolated  # noqa: F401 — dados fictícios e rede bloqueada, ANTES dos serviços
-
-import flet as ft
-
-from _pagina import PaginaFalsa
 import _suitec
+import flet as ft
 import main as app_main
+from _pagina import PaginaFalsa
 from services import device_key
 from services import storage as storage_mod
 
@@ -32,6 +30,7 @@ def _aparelho_zerado():
     celular recém-instalado."""
     import shutil
     from pathlib import Path
+
     pasta = Path(_isolated._directory.name)
     if pasta.exists():
         for item in pasta.iterdir():
@@ -48,12 +47,10 @@ def _subir(salvo=None):
     erros = []
 
     def _gancho(args):
-        erros.append("".join(traceback.format_exception(
-            args.exc_type, args.exc_value, args.exc_traceback)))
+        erros.append("".join(traceback.format_exception(args.exc_type, args.exc_value, args.exc_traceback)))
 
     async def _rodar():
-        asyncio.get_running_loop().set_exception_handler(
-            lambda loop, ctx: erros.append(str(ctx.get("message") or ctx)))
+        asyncio.get_running_loop().set_exception_handler(lambda loop, ctx: erros.append(str(ctx.get("message") or ctx)))
         # O main() troca a chave de teste pela chave do "aparelho" (DPAPI na
         # Área de Trabalho). Prepara o cofre ANTES de gravar a sessão, para
         # ela ser cifrada com a mesma chave que o main() vai usar para ler.
@@ -102,8 +99,8 @@ def test_arranque_sem_sessao():
 
 def test_arranque_com_sessao():
     _pagina, painel, erros = _subir(
-        salvo={"email": "criador@teste.com", "name": "Criador Teste",
-               "email_verified": True})
+        salvo={"email": "criador@teste.com", "name": "Criador Teste", "email_verified": True}
+    )
     ok(isinstance(painel, ft.Column), f"painel montado com sessão salva (veio {type(painel).__name__})")
     ok(not erros, f"nenhuma exceção no arranque com sessão: {erros}")
 

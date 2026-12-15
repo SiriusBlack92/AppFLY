@@ -11,10 +11,17 @@
 from datetime import date, datetime
 
 import flet as ft
-
-from config import (COLOR_BG, COLOR_ERROR, COLOR_TEXT, COLOR_TEXT_LIGHT,
-                    COLOR_VIOLET, COLOR_WHITE, SEXO_CORES, SEXO_ROTULOS)
-from services import domain
+from config import (
+    COLOR_BG,
+    COLOR_ERROR,
+    COLOR_TEXT,
+    COLOR_TEXT_LIGHT,
+    COLOR_VIOLET,
+    COLOR_WHITE,
+    SEXO_CORES,
+    SEXO_ROTULOS,
+)
+from services import diagnostico, domain
 
 
 class Escolha:
@@ -39,19 +46,21 @@ class Escolha:
             self._pils.append((pilula, chave))
         self._estilizar()
         self.controle = ft.Column(
-            [ft.Text(rotulo, size=12, color=COLOR_TEXT_LIGHT),
-             ft.Row([pilula for pilula, _chave in self._pils], wrap=True,
-                    spacing=6, run_spacing=6),
-             self._erro,
-             ft.Text(dica or "", size=11, color=COLOR_TEXT_LIGHT, visible=bool(dica))],
-            spacing=5, tight=True)
+            [
+                ft.Text(rotulo, size=12, color=COLOR_TEXT_LIGHT),
+                ft.Row([pilula for pilula, _chave in self._pils], wrap=True, spacing=6, run_spacing=6),
+                self._erro,
+                ft.Text(dica or "", size=11, color=COLOR_TEXT_LIGHT, visible=bool(dica)),
+            ],
+            spacing=5,
+            tight=True,
+        )
 
     def _estilizar(self):
         for pilula, chave in self._pils:
             ligada = chave == self.valor
             pilula.bgcolor = COLOR_VIOLET if ligada else COLOR_WHITE
-            pilula.border = (ft.border.all(1.2, COLOR_VIOLET) if ligada
-                             else ft.border.all(1, "#E5E7EB"))
+            pilula.border = ft.border.all(1.2, COLOR_VIOLET) if ligada else ft.border.all(1, "#E5E7EB")
             pilula.content.color = COLOR_WHITE if ligada else COLOR_TEXT
 
     def _toque(self, chave):
@@ -62,7 +71,8 @@ class Escolha:
                 try:
                     pilula.update()
                 except Exception:
-                    pass
+                    pass  # pílula fora da página (recém-montada): entra já estilizada
+
         return _run
 
     @property
@@ -80,18 +90,17 @@ class _Casca:
     suporte a `.error`."""
 
     def __init__(self, label: str, icone=None, dica: str = ""):
-        self._valor_texto = ft.Text("", size=14, color=COLOR_TEXT, expand=True,
-                                    max_lines=1, overflow=ft.TextOverflow.ELLIPSIS)
+        self._valor_texto = ft.Text(
+            "", size=14, color=COLOR_TEXT, expand=True, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS
+        )
         self._rotulo = ft.Text(label, size=11.5, color=COLOR_TEXT_LIGHT)
-        self._dica = ft.Text(dica or "", size=11, color=COLOR_TEXT_LIGHT,
-                             visible=bool(dica))
+        self._dica = ft.Text(dica or "", size=11, color=COLOR_TEXT_LIGHT, visible=bool(dica))
         self._erro = ft.Text("", size=11, color=COLOR_ERROR, visible=False)
         conteudo = ft.Column(
-            [self._rotulo, ft.Row([self._valor_texto], spacing=0), self._erro, self._dica],
-            spacing=3, tight=True)
+            [self._rotulo, ft.Row([self._valor_texto], spacing=0), self._erro, self._dica], spacing=3, tight=True
+        )
         if icone is not None:
-            conteudo.controls[1].controls.insert(
-                0, ft.Icon(icone, size=20, color=COLOR_TEXT_LIGHT))
+            conteudo.controls[1].controls.insert(0, ft.Icon(icone, size=20, color=COLOR_TEXT_LIGHT))
         self._casca = ft.Container(
             bgcolor=COLOR_BG,
             border=ft.border.all(1, "#E5E7EB"),
@@ -120,8 +129,7 @@ class CampoData(_Casca):
     """Campo de data que abre o calendário. `.valor` é a data no formato
     'aaaa-mm-dd' (ou "")."""
 
-    def __init__(self, page: ft.Page, label: str, valor: str = "", ao_alterar=None,
-                 titulo: str = "Selecione a data"):
+    def __init__(self, page: ft.Page, label: str, valor: str = "", ao_alterar=None, titulo: str = "Selecione a data"):
         super().__init__(label)
         self.page = page
         self.valor = valor or ""
@@ -170,7 +178,7 @@ class CampoData(_Casca):
         try:
             self.controle.update()
         except Exception:
-            pass
+            pass  # campo fora da página (diálogo fechando): o valor novo já está nele
         if self._ao_alterar:
             self._ao_alterar(self.valor)
 
@@ -178,8 +186,9 @@ class CampoData(_Casca):
 class CampoAve(_Casca):
     """Campo que guarda o id de uma ave e mostra a anilha dela."""
 
-    def __init__(self, page: ft.Page, label: str, listar_aves, valor: str = "",
-                 sexo: str = "", ao_alterar=None, dica: str = ""):
+    def __init__(
+        self, page: ft.Page, label: str, listar_aves, valor: str = "", sexo: str = "", ao_alterar=None, dica: str = ""
+    ):
         super().__init__(label, ft.Icons.PETS_OUTLINED, dica)
         self.page = page
         self.listar_aves = listar_aves
@@ -195,7 +204,10 @@ class CampoAve(_Casca):
             return ""
         try:
             ave = _buscar(self.listar_aves(), ave_id)
-        except Exception:
+        except Exception as err:
+            # Sem a leitura, o campo diz "não encontrada" e segue; o porquê
+            # fica no Diagnóstico (troca de conta não é registrada).
+            diagnostico.erro(err, "mostrar a ave no campo")
             ave = None
         if ave is None:
             return "Ave não encontrada"
@@ -207,7 +219,7 @@ class CampoAve(_Casca):
         try:
             self.controle.update()
         except Exception:
-            pass
+            pass  # campo fora da página (primeira montagem): entra com o valor certo
         if avisar and self._ao_alterar:
             self._ao_alterar(self.valor)
 
@@ -215,12 +227,17 @@ class CampoAve(_Casca):
         try:
             aves = self.listar_aves()
         except Exception as err:
+            diagnostico.erro(err, "abrir a busca de ave")
             print(f"[PICKER] aves: {type(err).__name__}", flush=True)
             aves = []
         escolher_ave(
-            self.page, "Selecione a ave", aves, sexo=self.sexo,
+            self.page,
+            "Selecione a ave",
+            aves,
+            sexo=self.sexo,
             ao_escolher=lambda ave: self.definir(ave["id"]),
-            ao_limpar=lambda: self.definir(""))
+            ao_limpar=lambda: self.definir(""),
+        )
 
 
 def escolher_ano(page: ft.Page, titulo: str, anos, atual: int, ao_escolher) -> None:
@@ -235,21 +252,25 @@ def escolher_ano(page: ft.Page, titulo: str, anos, atual: int, ao_escolher) -> N
         def _run(ev):
             _fechar()
             ao_escolher(ano)
+
         return _run
 
-    opcoes = [ft.Container(
-        ink=True, border_radius=10,
-        bgcolor=COLOR_BG if ano != atual else "#EDE9FE",
-        padding=ft.padding.symmetric(horizontal=14, vertical=4),
-        on_click=_escolher(ano),
-        content=ft.Text(str(ano), size=15, weight=ft.FontWeight.W_600,
-                        color=COLOR_VIOLET if ano == atual else COLOR_TEXT),
-    ) for ano in anos]
+    opcoes = [
+        ft.Container(
+            ink=True,
+            border_radius=10,
+            bgcolor=COLOR_BG if ano != atual else "#EDE9FE",
+            padding=ft.padding.symmetric(horizontal=14, vertical=4),
+            on_click=_escolher(ano),
+            content=ft.Text(
+                str(ano), size=15, weight=ft.FontWeight.W_600, color=COLOR_VIOLET if ano == atual else COLOR_TEXT
+            ),
+        )
+        for ano in anos
+    ]
     dlg = ft.AlertDialog(
         title=ft.Text(titulo, color=COLOR_TEXT, weight=ft.FontWeight.BOLD),
-        content=ft.Container(
-            width=220, height=340,
-            content=ft.Column(opcoes, scroll=ft.ScrollMode.AUTO, spacing=4)),
+        content=ft.Container(width=220, height=340, content=ft.Column(opcoes, scroll=ft.ScrollMode.AUTO, spacing=4)),
         actions=[ft.TextButton("Cancelar", on_click=lambda e: _fechar())],
     )
     holder["dlg"] = dlg
@@ -263,8 +284,7 @@ def _buscar(aves, ave_id):
     return None
 
 
-def escolher_ave(page: ft.Page, titulo: str, aves: list, ao_escolher,
-                 sexo: str = "", ao_limpar=None):
+def escolher_ave(page: ft.Page, titulo: str, aves: list, ao_escolher, sexo: str = "", ao_limpar=None):
     """Diálogo de busca de ave por anilha, nome ou cor (até 40 resultados)."""
     candidatos = [a for a in aves if not sexo or a.get("sexo") == sexo]
     dlg_holder = {}
@@ -287,22 +307,36 @@ def escolher_ave(page: ft.Page, titulo: str, aves: list, ao_escolher,
     def _item(ave):
         cor = SEXO_CORES.get(ave.get("sexo"), "#9CA3AF")
         return ft.Container(
-            ink=True, border_radius=10,
+            ink=True,
+            border_radius=10,
             padding=ft.padding.symmetric(horizontal=10, vertical=9),
             on_click=lambda e, a=ave: (_fechar(), ao_escolher(a)),
-            content=ft.Row([
-                ft.Container(width=4, height=34, border_radius=2, bgcolor=cor),
-                ft.Column([
-                    ft.Text(domain.anilha(ave), size=14, weight=ft.FontWeight.BOLD,
-                            color=COLOR_TEXT),
-                    ft.Text(" · ".join(p for p in (ave.get("nome"), ave.get("cor"),
-                                                   SEXO_ROTULOS.get(ave.get("sexo"), ""))
-                                       if p),
-                            size=11.5, color=COLOR_TEXT_LIGHT, max_lines=1,
-                            overflow=ft.TextOverflow.ELLIPSIS),
-                ], spacing=1, expand=True),
-                ft.Icon(ft.Icons.CHEVRON_RIGHT, size=18, color=COLOR_TEXT_LIGHT),
-            ], spacing=10, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+            content=ft.Row(
+                [
+                    ft.Container(width=4, height=34, border_radius=2, bgcolor=cor),
+                    ft.Column(
+                        [
+                            ft.Text(domain.anilha(ave), size=14, weight=ft.FontWeight.BOLD, color=COLOR_TEXT),
+                            ft.Text(
+                                " · ".join(
+                                    p
+                                    for p in (ave.get("nome"), ave.get("cor"), SEXO_ROTULOS.get(ave.get("sexo"), ""))
+                                    if p
+                                ),
+                                size=11.5,
+                                color=COLOR_TEXT_LIGHT,
+                                max_lines=1,
+                                overflow=ft.TextOverflow.ELLIPSIS,
+                            ),
+                        ],
+                        spacing=1,
+                        expand=True,
+                    ),
+                    ft.Icon(ft.Icons.CHEVRON_RIGHT, size=18, color=COLOR_TEXT_LIGHT),
+                ],
+                spacing=10,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            ),
         )
 
     def _listar(texto: str = ""):
@@ -310,26 +344,33 @@ def escolher_ave(page: ft.Page, titulo: str, aves: list, ao_escolher,
         if achadas:
             lista.controls = [_item(a) for a in achadas]
         else:
-            lista.controls = [ft.Container(
-                padding=ft.padding.all(16),
-                content=ft.Text(f"Nenhuma ave encontrada para “{texto}”." if texto
-                                else "Nenhuma ave cadastrada neste grupo.",
-                                size=13, color=COLOR_TEXT_LIGHT,
-                                text_align=ft.TextAlign.CENTER))]
+            lista.controls = [
+                ft.Container(
+                    padding=ft.padding.all(16),
+                    content=ft.Text(
+                        f"Nenhuma ave encontrada para “{texto}”." if texto else "Nenhuma ave cadastrada neste grupo.",
+                        size=13,
+                        color=COLOR_TEXT_LIGHT,
+                        text_align=ft.TextAlign.CENTER,
+                    ),
+                )
+            ]
         try:
             lista.update()
         except Exception:
-            pass   # lista ainda fora da página (primeira montagem): entra pronta
+            pass  # lista ainda fora da página (primeira montagem): entra pronta
 
     busca.on_change = lambda e: _listar(busca.value or "")
     _listar()
 
     acoes = []
     if ao_limpar:
-        acoes.append(ft.TextButton("Limpar seleção", style=ft.ButtonStyle(color=COLOR_ERROR),
-                                   on_click=lambda e: (_fechar(), ao_limpar())))
-    acoes.append(ft.TextButton("Cancelar",
-                               on_click=lambda e: _fechar()))
+        acoes.append(
+            ft.TextButton(
+                "Limpar seleção", style=ft.ButtonStyle(color=COLOR_ERROR), on_click=lambda e: (_fechar(), ao_limpar())
+            )
+        )
+    acoes.append(ft.TextButton("Cancelar", on_click=lambda e: _fechar()))
     dlg = ft.AlertDialog(
         title=ft.Text(titulo, color=COLOR_TEXT, weight=ft.FontWeight.BOLD),
         content=ft.Container(width=340, content=ft.Column([busca, lista], spacing=8, tight=True)),

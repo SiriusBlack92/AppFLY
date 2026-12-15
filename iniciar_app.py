@@ -36,8 +36,7 @@ def servidor_no_ar() -> bool:
 def subir_servidor_em_outra_janela():
     """O servidor precisa ficar rodando enquanto o app está aberto: por isso
     ele ganha uma janela própria, com o endereço na rede e os códigos."""
-    subprocess.Popen(["cmd", "/c", "start", "Servidor do AppFLY", "iniciar_servidor.bat"],
-                     cwd=SERVIDOR)
+    subprocess.Popen(["cmd", "/c", "start", "Servidor do AppFLY", "iniciar_servidor.bat"], cwd=SERVIDOR)
 
 
 def garantir_servidor(subir=subir_servidor_em_outra_janela) -> bool:
@@ -65,19 +64,24 @@ def rodar_app(python: Path) -> int:
     if LOG.exists() and LOG.stat().st_size > 2_000_000:
         LOG.replace(LOG.with_name("app.log.antigo"))
     processo = subprocess.Popen(
-        [str(python), "-u", "main.py"], cwd=AQUI / "app",
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-        text=True, encoding="utf-8", errors="replace",
-        env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+        [str(python), "-u", "main.py"],
+        cwd=AQUI / "app",
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+    )
     with LOG.open("a", encoding="utf-8") as arquivo:
         arquivo.write(f"\n=== app aberto em {datetime.now():%d/%m/%Y %H:%M:%S} ===\n")
         try:
             for linha in processo.stdout:
                 print(linha, end="", flush=True)
                 arquivo.write(linha)
-                arquivo.flush()   # dá para acompanhar o log com o app ainda aberto
+                arquivo.flush()  # dá para acompanhar o log com o app ainda aberto
         except KeyboardInterrupt:
-            pass   # o Ctrl+C chega também ao app, que se encerra sozinho
+            pass  # o Ctrl+C chega também ao app, que se encerra sozinho
         return processo.wait()
 
 

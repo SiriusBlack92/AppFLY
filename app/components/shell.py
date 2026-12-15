@@ -8,24 +8,40 @@
 import time
 
 import flet as ft
-
+from config import (
+    COLOR_ERROR,
+    COLOR_GRADIENT,
+    COLOR_SNACK_ERROR,
+    COLOR_SUCCESS,
+    COLOR_SURFACE,
+    COLOR_SURFACE_LIGHT,
+    COLOR_TEXT_LIGHT,
+    COLOR_TEXT_ON_DARK,
+    COLOR_VIOLET,
+    COLOR_WHITE,
+    PRIVACY_URL,
+)
 from services import ui
-from config import (COLOR_SURFACE, COLOR_WHITE, COLOR_SUCCESS, COLOR_ERROR,
-                    PRIVACY_URL)
 
 # preenchido pelo main.py
 DISPLAY_NAME = {"nome": "Criador"}
 _EMAIL = ""
-_nav = {"on_painel": None, "on_aves": None, "on_reproducao": None,
-        "on_consulta": None, "on_logout": None}
-_conta = {"perfil": None, "sincronizar": None, "senha": None, "excluir": None,
-          "verificar": None, "substituidos": None, "recusados": None,
-          "bloqueio": None, "diagnostico": None}
+_nav = {"on_painel": None, "on_aves": None, "on_reproducao": None, "on_consulta": None, "on_logout": None}
+_conta = {
+    "perfil": None,
+    "sincronizar": None,
+    "senha": None,
+    "excluir": None,
+    "verificar": None,
+    "substituidos": None,
+    "recusados": None,
+    "bloqueio": None,
+    "diagnostico": None,
+}
 # Situação da conta que muda o menu: e-mail ainda não confirmado, bloqueio
 # por digital ligado, quantidades de versões substituídas e de registros
 # recusados pelo servidor (as duas últimas só aparecem quando existem).
-_extra = {"email_verificado": True, "bloqueio": False,
-          "substituidos": 0, "recusados": 0}
+_extra = {"email_verificado": True, "bloqueio": False, "substituidos": 0, "recusados": 0}
 
 # Chip de status da tela ATIVA (o app_header registra a cada montagem;
 # o worker de sincronização atualiza quando Online/Offline muda).
@@ -42,6 +58,7 @@ def status_text(online: bool, pend: int = 0) -> str:
 def refresh_status():
     """Repinta o chip Online/Offline da tela aberta agora."""
     from services import app_state
+
     page = _status_chip["page"]
     if page is not None:
         ui.post(page, _refresh_status, app_state.snapshot())
@@ -57,7 +74,7 @@ def _refresh_status(status):
         dot.update()
         text.update()
     except Exception:
-        pass  # chip de tela antiga, já desmontada
+        pass  # chip de tela antiga, já desmontada: nada mais a repintar
 
 
 def set_session(nome: str):
@@ -72,9 +89,17 @@ def set_nav_callbacks(on_painel, on_aves, on_reproducao, on_consulta, on_logout)
     _nav["on_logout"] = on_logout
 
 
-def set_account_callbacks(perfil=None, sincronizar=None, senha=None, excluir=None,
-                          verificar=None, substituidos=None, recusados=None, bloqueio=None,
-                          diagnostico=None):
+def set_account_callbacks(
+    perfil=None,
+    sincronizar=None,
+    senha=None,
+    excluir=None,
+    verificar=None,
+    substituidos=None,
+    recusados=None,
+    bloqueio=None,
+    diagnostico=None,
+):
     _conta["perfil"] = perfil
     _conta["sincronizar"] = sincronizar
     _conta["senha"] = senha
@@ -86,8 +111,7 @@ def set_account_callbacks(perfil=None, sincronizar=None, senha=None, excluir=Non
     _conta["diagnostico"] = diagnostico
 
 
-def set_account_state(email_verificado=None, bloqueio=None, substituidos=None,
-                      recusados=None):
+def set_account_state(email_verificado=None, bloqueio=None, substituidos=None, recusados=None):
     """Atualiza a situação da conta mostrada no menu Conta."""
     if email_verificado is not None:
         _extra["email_verificado"] = bool(email_verificado)
@@ -102,13 +126,17 @@ def set_account_state(email_verificado=None, bloqueio=None, substituidos=None,
 def _avatar_box() -> ft.Container:
     """Quadrado gradiente com a inicial do criador (não há foto de conta)."""
     return ft.Container(
-        width=36, height=36, border_radius=10,
+        width=36,
+        height=36,
+        border_radius=10,
         gradient=ft.LinearGradient(
-            begin=ft.alignment.top_left, end=ft.alignment.bottom_right,
-            colors=["#7C3AED", "#2563EB"],
+            begin=ft.alignment.top_left,
+            end=ft.alignment.bottom_right,
+            colors=COLOR_GRADIENT,
         ),
-        content=ft.Text((DISPLAY_NAME["nome"] or "C")[:1].upper(), size=17,
-                        weight=ft.FontWeight.BOLD, color="#FFFFFF"),
+        content=ft.Text(
+            (DISPLAY_NAME["nome"] or "C")[:1].upper(), size=17, weight=ft.FontWeight.BOLD, color=COLOR_WHITE
+        ),
         alignment=ft.alignment.center,
     )
 
@@ -122,10 +150,12 @@ def app_header(page: ft.Page, subtitle_content=None, on_voltar=None):
 
     status = app_state.snapshot()
 
-    status_dot = ft.Container(width=8, height=8, border_radius=4,
-                              bgcolor=COLOR_SUCCESS if status["online"] else COLOR_ERROR)
-    status_label = ft.Text(status_text(status["online"], status["pending"]),
-                           size=12, weight=ft.FontWeight.W_600, color="#9CA3AF")
+    status_dot = ft.Container(
+        width=8, height=8, border_radius=4, bgcolor=COLOR_SUCCESS if status["online"] else COLOR_ERROR
+    )
+    status_label = ft.Text(
+        status_text(status["online"], status["pending"]), size=12, weight=ft.FontWeight.W_600, color="#9CA3AF"
+    )
 
     # registra para o worker repintar quando a conectividade mudar
     _status_chip["page"] = page
@@ -135,7 +165,10 @@ def app_header(page: ft.Page, subtitle_content=None, on_voltar=None):
     avatar_box = _avatar_box()
     if on_voltar:
         avatar_box = ft.Container(
-            width=40, height=40, border_radius=12, ink=True,
+            width=40,
+            height=40,
+            border_radius=12,
+            ink=True,
             on_click=lambda e: on_voltar(),
             content=ft.Icon(ft.Icons.ARROW_BACK, color=COLOR_WHITE, size=22),
             alignment=ft.alignment.center,
@@ -146,8 +179,7 @@ def app_header(page: ft.Page, subtitle_content=None, on_voltar=None):
             avatar_box,
             ft.Row(
                 controls=[
-                    ft.Text(f"Olá, {DISPLAY_NAME['nome']}", size=17,
-                            weight=ft.FontWeight.BOLD, color=COLOR_WHITE),
+                    ft.Text(f"Olá, {DISPLAY_NAME['nome']}", size=17, weight=ft.FontWeight.BOLD, color=COLOR_WHITE),
                     ft.Row(controls=[status_dot, status_label], spacing=6),
                 ],
                 spacing=10,
@@ -172,11 +204,22 @@ def section_header(page: ft.Page, title: str, subtitle: str = "", on_back=None):
     título, no mesmo grafite do cabeçalho padrão."""
     titulo = ft.Column(
         controls=[
-            ft.Text(title, size=18, weight=ft.FontWeight.BOLD, color=COLOR_WHITE,
-                    max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
-        ] + ([ft.Text(subtitle, size=12, color="#9CA3AF", max_lines=1,
-                      overflow=ft.TextOverflow.ELLIPSIS)] if subtitle else []),
-        spacing=1, expand=True,
+            ft.Text(
+                title,
+                size=18,
+                weight=ft.FontWeight.BOLD,
+                color=COLOR_WHITE,
+                max_lines=1,
+                overflow=ft.TextOverflow.ELLIPSIS,
+            ),
+        ]
+        + (
+            [ft.Text(subtitle, size=12, color="#9CA3AF", max_lines=1, overflow=ft.TextOverflow.ELLIPSIS)]
+            if subtitle
+            else []
+        ),
+        spacing=1,
+        expand=True,
     )
     return ft.Container(
         bgcolor=COLOR_SURFACE,
@@ -184,7 +227,10 @@ def section_header(page: ft.Page, title: str, subtitle: str = "", on_back=None):
         content=ft.Row(
             controls=[
                 ft.Container(
-                    width=40, height=40, border_radius=12, ink=True,
+                    width=40,
+                    height=40,
+                    border_radius=12,
+                    ink=True,
                     on_click=lambda e: on_back() if on_back else None,
                     content=ft.Icon(ft.Icons.ARROW_BACK, color=COLOR_WHITE, size=22),
                     alignment=ft.alignment.center,
@@ -201,6 +247,7 @@ def section_header(page: ft.Page, title: str, subtitle: str = "", on_back=None):
 # Links externos
 # ----------------------------------------------------------
 
+
 def abrir_url(page, url):
     """Entrega o destino ao aplicativo externo e oferece alternativa em falhas."""
     if not isinstance(url, str) or not url.startswith(("https://", "http://")):
@@ -212,16 +259,27 @@ def abrir_url(page, url):
             try:
                 await ft.Clipboard().set(url)
                 page.open(ft.SnackBar(content=ft.Text("Link copiado.")))
-            except Exception:
+            except Exception as err:
+                # Sem área de transferência o criador copia à mão (o diálogo
+                # mostra o endereço), mas o suporte fica sabendo do porquê.
+                from services import diagnostico
+
+                diagnostico.erro(err, "copiar o link")
                 page.open(ft.SnackBar(content=ft.Text("Selecione o endereço abaixo para copiar.")))
-        page.open(ft.AlertDialog(
-            title=ft.Text("Não foi possível abrir o link"),
-            content=ft.Column([
-                ft.Text("Copie o endereço e abra no navegador."),
-                ft.Text(url, selectable=True, size=12),
-            ], tight=True),
-            actions=[ft.TextButton("Copiar link", on_click=copiar)],
-        ))
+
+        page.open(
+            ft.AlertDialog(
+                title=ft.Text("Não foi possível abrir o link"),
+                content=ft.Column(
+                    [
+                        ft.Text("Copie o endereço e abra no navegador."),
+                        ft.Text(url, selectable=True, size=12),
+                    ],
+                    tight=True,
+                ),
+                actions=[ft.TextButton("Copiar link", on_click=copiar)],
+            )
+        )
 
     async def _abrir():
         try:
@@ -246,18 +304,23 @@ _conta_holder = {"dlg": None}
 
 def _conta_item(icon, texto, cor, on_click):
     return ft.Container(
-        ink=True, border_radius=10,
+        ink=True,
+        border_radius=10,
         padding=ft.padding.symmetric(horizontal=12, vertical=11),
         on_click=on_click,
-        content=ft.Row([
-            ft.Icon(icon, size=19, color=cor),
-            ft.Text(texto, size=14, color="#F3F4F6", weight=ft.FontWeight.W_600),
-        ], spacing=12),
+        content=ft.Row(
+            [
+                ft.Icon(icon, size=19, color=cor),
+                ft.Text(texto, size=14, color=COLOR_TEXT_ON_DARK, weight=ft.FontWeight.W_600),
+            ],
+            spacing=12,
+        ),
     )
 
 
 def _status_line() -> ft.Text:
     from services import app_state
+
     st = app_state.snapshot()
     texto = status_text(st["online"], st["pending"])
     if st["last_sync_at"]:
@@ -268,16 +331,24 @@ def _status_line() -> ft.Text:
 
 def _linha_bloqueio() -> ft.Container:
     """Liga/desliga pedir a digital ao abrir o app."""
-    chave = ft.Switch(value=_extra["bloqueio"], active_color="#7C3AED", scale=0.85,
-                      on_change=lambda e: _conta["bloqueio"](bool(e.control.value)))
+    chave = ft.Switch(
+        value=_extra["bloqueio"],
+        active_color=COLOR_VIOLET,
+        scale=0.85,
+        on_change=lambda e: _conta["bloqueio"](bool(e.control.value)),
+    )
     return ft.Container(
         padding=ft.padding.symmetric(horizontal=12, vertical=6),
-        content=ft.Row([
-            ft.Icon(ft.Icons.FINGERPRINT, size=19, color="#C4B5FD"),
-            ft.Text("Pedir digital ao abrir", size=14, color="#F3F4F6",
-                    weight=ft.FontWeight.W_600, expand=True),
-            chave,
-        ], spacing=12),
+        content=ft.Row(
+            [
+                ft.Icon(ft.Icons.FINGERPRINT, size=19, color="#C4B5FD"),
+                ft.Text(
+                    "Pedir digital ao abrir", size=14, color=COLOR_TEXT_ON_DARK, weight=ft.FontWeight.W_600, expand=True
+                ),
+                chave,
+            ],
+            spacing=12,
+        ),
     )
 
 
@@ -294,51 +365,62 @@ def open_account(page: ft.Page):
             close()
             if _conta[acao]:
                 _conta[acao]()
+
         return _run
 
-    divisor = ft.Divider(height=1, color="#374151")
+    divisor = ft.Divider(height=1, color=COLOR_SURFACE_LIGHT)
     menu = [
-        ft.Text(shell_email(), size=12.5, color="#D1D5DB",
-                max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
+        ft.Text(shell_email(), size=12.5, color="#D1D5DB", max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
         _status_line(),
         ft.Container(height=6),
     ]
     if not _extra["email_verificado"] and _conta["verificar"]:
-        menu.append(_conta_item(ft.Icons.MARK_EMAIL_UNREAD_OUTLINED,
-                                "Verificar e-mail", "#FCD34D", _disparar("verificar")))
-    menu.append(_conta_item(ft.Icons.ACCOUNT_CIRCLE, "Perfil do criador", "#C4B5FD",
-                            _disparar("perfil")))
-    menu.append(_conta_item(ft.Icons.SYNC, "Sincronizar agora", "#C4B5FD",
-                            _disparar("sincronizar")))
+        menu.append(
+            _conta_item(ft.Icons.MARK_EMAIL_UNREAD_OUTLINED, "Verificar e-mail", "#FCD34D", _disparar("verificar"))
+        )
+    menu.append(_conta_item(ft.Icons.ACCOUNT_CIRCLE, "Perfil do criador", "#C4B5FD", _disparar("perfil")))
+    menu.append(_conta_item(ft.Icons.SYNC, "Sincronizar agora", "#C4B5FD", _disparar("sincronizar")))
     if _extra["substituidos"] and _conta["substituidos"]:
-        menu.append(_conta_item(ft.Icons.HISTORY,
-                                f"Alterações substituídas ({_extra['substituidos']})",
-                                "#FCD34D", _disparar("substituidos")))
+        menu.append(
+            _conta_item(
+                ft.Icons.HISTORY,
+                f"Alterações substituídas ({_extra['substituidos']})",
+                "#FCD34D",
+                _disparar("substituidos"),
+            )
+        )
     if _extra["recusados"] and _conta["recusados"]:
-        menu.append(_conta_item(ft.Icons.SYNC_PROBLEM,
-                                f"Registros não aceitos ({_extra['recusados']})",
-                                "#FCA5A5", _disparar("recusados")))
+        menu.append(
+            _conta_item(
+                ft.Icons.SYNC_PROBLEM,
+                f"Registros não aceitos ({_extra['recusados']})",
+                "#FCA5A5",
+                _disparar("recusados"),
+            )
+        )
     menu += [
         divisor,
         _conta_item(ft.Icons.KEY, "Alterar senha", "#C4B5FD", _disparar("senha")),
     ]
     if _conta["diagnostico"]:
         from services import diagnostico
+
         registrados = len(diagnostico.erros())
         rotulo = f"Diagnóstico ({registrados} erro(s))" if registrados else "Diagnóstico"
-        menu.append(_conta_item(ft.Icons.BUG_REPORT_OUTLINED, rotulo, "#FBBF24",
-                                _disparar("diagnostico")))
+        menu.append(_conta_item(ft.Icons.BUG_REPORT_OUTLINED, rotulo, "#FBBF24", _disparar("diagnostico")))
     if _conta["bloqueio"] and biometria.disponivel():
         menu.append(_linha_bloqueio())
     menu += [
         divisor,
-        _conta_item(ft.Icons.PRIVACY_TIP_OUTLINED, "Política de privacidade", "#93C5FD",
-                    lambda e: (close(), abrir_url(page, PRIVACY_URL))),
-        _conta_item(ft.Icons.DELETE_FOREVER_OUTLINED, "Excluir conta e dados", "#EF4444",
-                    _disparar("excluir")),
+        _conta_item(
+            ft.Icons.PRIVACY_TIP_OUTLINED,
+            "Política de privacidade",
+            "#93C5FD",
+            lambda e: (close(), abrir_url(page, PRIVACY_URL)),
+        ),
+        _conta_item(ft.Icons.DELETE_FOREVER_OUTLINED, "Excluir conta e dados", COLOR_ERROR, _disparar("excluir")),
         divisor,
-        _conta_item(ft.Icons.LOGOUT, "Sair", "#EF4444",
-                    lambda e: (close(), _nav["on_logout"](e))),
+        _conta_item(ft.Icons.LOGOUT, "Sair", COLOR_ERROR, lambda e: (close(), _nav["on_logout"](e))),
     ]
 
     # O menu cresce com a situação da conta; em tela baixa ele rola.
@@ -346,7 +428,7 @@ def open_account(page: ft.Page):
     dlg = ft.AlertDialog(
         modal=False,
         title=ft.Text("Conta", color=COLOR_WHITE, weight=ft.FontWeight.BOLD),
-        bgcolor="#1F2937",
+        bgcolor=COLOR_SURFACE,
         content=ft.Container(
             width=300,
             height=altura,
@@ -370,6 +452,7 @@ def shell_email() -> str:
 # Barra de navegação inferior
 # ----------------------------------------------------------
 
+
 def bottom_nav(page: ft.Page, selected: int = 0):
     """Barra de navegação inferior customizada: compacta (ícones + rótulos
     rentes), sem o espaçamento superior do componente nativo."""
@@ -384,14 +467,18 @@ def bottom_nav(page: ft.Page, selected: int = 0):
 
     def _mostrar_erro(origem, err):
         import traceback
+
         from services import diagnostico
+
         detalhe = "".join(traceback.format_exception_only(type(err), err)).strip()
         diagnostico.erro(err, "navegação")
         print(f"[NAV] erro em {origem}: {traceback.format_exc()}", flush=True)
         try:
-            page.open(ft.SnackBar(
-                content=ft.Text(f"{origem}: {detalhe}", color="#FFFFFF"),
-                bgcolor="#E53935", duration=8000))
+            page.open(
+                ft.SnackBar(
+                    content=ft.Text(f"{origem}: {detalhe}", color=COLOR_WHITE), bgcolor=COLOR_SNACK_ERROR, duration=8000
+                )
+            )
         except Exception:
             pass
 
@@ -401,24 +488,27 @@ def bottom_nav(page: ft.Page, selected: int = 0):
             return
         cb = _nav[_callbacks[idx]]
         if cb:
+
             def _run():
                 try:
                     cb()
                 except Exception as err:
                     _mostrar_erro("Navegação", err)
+
             ui.post(page, _run)
 
     def _item(icon_off, icon_on, label, idx):
         ativo = idx == selected
-        cor = "#7C3AED" if ativo else "#6B7280"
+        cor = COLOR_VIOLET if ativo else COLOR_TEXT_LIGHT
         return ft.Container(
-            expand=True, ink=True, border_radius=10,
+            expand=True,
+            ink=True,
+            border_radius=10,
             on_click=lambda e, i=idx: _nav_to(i),
             content=ft.Column(
                 controls=[
                     ft.Icon(icon_on if ativo else icon_off, size=20, color=cor),
-                    ft.Text(label, size=9.5, weight=ft.FontWeight.W_700
-                            if ativo else ft.FontWeight.W_500, color=cor),
+                    ft.Text(label, size=9.5, weight=ft.FontWeight.W_700 if ativo else ft.FontWeight.W_500, color=cor),
                 ],
                 spacing=2,
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,

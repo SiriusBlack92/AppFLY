@@ -7,13 +7,11 @@
 # ============================================================
 import os
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import _isolated  # noqa: F401 — dados fictícios, rede bloqueada, sessão de teste
-
 import _suitec
-
 from services import domain, session_scope
 from services.plantel_store import AcaoInvalida, PlantelStore, _arquivo, novo_id
 
@@ -37,6 +35,7 @@ COBERTURA = {
     "test_preferencias": ["E20"],
 }
 
+
 def ok(condicao, mensagem):
     global _verificacoes
     _verificacoes += 1
@@ -49,8 +48,9 @@ def criar(store, anilha, ano=2026, sexo="", **campos):
 
 
 def casal(store, macho, femea, **campos):
-    return store.salvar_acasalamento({"macho_id": macho["id"], "femea_id": femea["id"],
-                                      "data_juntou": "2026-08-01", **campos})
+    return store.salvar_acasalamento(
+        {"macho_id": macho["id"], "femea_id": femea["id"], "data_juntou": "2026-08-01", **campos}
+    )
 
 
 def sincronizar(store, *registros):
@@ -99,8 +99,10 @@ def test_excluir_ave():
     store = novo_store()
     nunca_enviada = criar(store, "A1", 2026, "M")
     store.excluir_ave(nunca_enviada["id"])
-    ok(store.ave(nunca_enviada["id"]) is None and store.pendentes() == 0,
-       "ave que nunca saiu do aparelho some sem gerar envio")
+    ok(
+        store.ave(nunca_enviada["id"]) is None and store.pendentes() == 0,
+        "ave que nunca saiu do aparelho some sem gerar envio",
+    )
 
     enviada = criar(store, "A2", 2026, "M")
     sincronizar(store)
@@ -108,8 +110,10 @@ def test_excluir_ave():
     store.excluir_ave(enviada["id"])
     fila = store.para_envio()
     ok(store.ave(enviada["id"]) is None, "ave excluída não aparece mais")
-    ok(len(fila) == 1 and fila[0]["deleted"] is True and fila[0]["id"] == enviada["id"],
-       "ave que está no servidor vira marca de exclusão a enviar")
+    ok(
+        len(fila) == 1 and fila[0]["deleted"] is True and fila[0]["id"] == enviada["id"],
+        "ave que está no servidor vira marca de exclusão a enviar",
+    )
     store.confirmar_envio(fila, aplicados=[enviada["id"]])
     ok(store.pendentes() == 0, "marca de exclusão cumprida sai da fila")
 
@@ -130,7 +134,7 @@ def test_excluir_com_vinculos():
     try:
         store.excluir_ave(solteira["id"])
     except AcaoInvalida:
-        raise AssertionError("ave sem vínculos deveria ser excluída")
+        raise AssertionError("ave sem vínculos deveria ser excluída") from None
     ok(store.ave(solteira["id"]) is None, "ave sem vínculos é excluída")
 
     # Excluir o acasalamento mantém pai e mãe dos filhos; só o vínculo some.
@@ -144,32 +148,44 @@ def test_filhotes_ligados_ao_casal():
     store = novo_store()
     pai = criar(store, "P", 2022, "M")
     mae = criar(store, "M", 2022, "F")
-    acasalamento = store.salvar_acasalamento({
-        "macho_id": pai["id"], "femea_id": mae["id"], "data_juntou": "2026-08-01",
-        "data_nascimento": "2026-09-10", "num_ovos": 3})
+    acasalamento = store.salvar_acasalamento(
+        {
+            "macho_id": pai["id"],
+            "femea_id": mae["id"],
+            "data_juntou": "2026-08-01",
+            "data_nascimento": "2026-09-10",
+            "num_ovos": 3,
+        }
+    )
     store.salvar_preferencias({"sigla_anilha": "CIC", "numero_criador": "054"})
     ok(store.sugestao_anilha(2026) == "CIC054001", "sugere a primeira anilha do ano")
-    filhotes = store.registrar_filhotes(acasalamento["id"], [
-        {"anilha": "CIC054001", "ano": 2026, "sexo": "M", "cor": "Verde"},
-        {"anilha": "CIC054002", "ano": 2026, "sexo": "F", "data_nascimento": "2026-09-11"},
-    ])
+    filhotes = store.registrar_filhotes(
+        acasalamento["id"],
+        [
+            {"anilha": "CIC054001", "ano": 2026, "sexo": "M", "cor": "Verde"},
+            {"anilha": "CIC054002", "ano": 2026, "sexo": "F", "data_nascimento": "2026-09-11"},
+        ],
+    )
     ok(len(filhotes) == 2, "dois filhotes criados")
     primeiro, segundo = (store.ave(f["id"]) for f in filhotes)
-    ok(primeiro["pai_id"] == pai["id"] and primeiro["mae_id"] == mae["id"],
-       "filhote nasce ligado ao pai e à mãe")
+    ok(primeiro["pai_id"] == pai["id"] and primeiro["mae_id"] == mae["id"], "filhote nasce ligado ao pai e à mãe")
     ok(primeiro["mating_id"] == acasalamento["id"], "filhote ligado ao acasalamento")
-    ok(primeiro["entrada_tipo"] == "NASCIMENTO" and primeiro["ativa"] is True,
-       "filhote entra como nascido aqui e ativo")
+    ok(
+        primeiro["entrada_tipo"] == "NASCIMENTO" and primeiro["ativa"] is True,
+        "filhote entra como nascido aqui e ativo",
+    )
     ok(primeiro["data_nascimento"] == "2026-09-10", "data do acasalamento como padrão")
     ok(segundo["data_nascimento"] == "2026-09-11", "data própria do filhote prevalece")
     ok(store.sugestao_anilha(2026) == "CIC054003", "sugestão acompanha os filhotes")
-    ok(sorted(f["id"] for f in store.filhos_de(pai["id"])) == sorted(f["id"] for f in filhotes),
-       "filhos do pai pela consulta reversa")
+    ok(
+        sorted(f["id"] for f in store.filhos_de(pai["id"])) == sorted(f["id"] for f in filhotes),
+        "filhos do pai pela consulta reversa",
+    )
     # Segundo filhote inválido: nenhum entra pela metade.
     try:
-        store.registrar_filhotes(acasalamento["id"],
-                                 [{"anilha": "CIC054003", "ano": 2026},
-                                  {"anilha": "CIC054003", "ano": 2026}])
+        store.registrar_filhotes(
+            acasalamento["id"], [{"anilha": "CIC054003", "ano": 2026}, {"anilha": "CIC054003", "ano": 2026}]
+        )
     except domain.ValidationError:
         pass
     ok(len(store.filhos_de(pai["id"])) == 2, "lote com erro não grava nenhum filhote")
@@ -185,8 +201,10 @@ def test_ack_por_registro():
     store.salvar_ave({**store.ave(a["id"]), "nome": "Editado"})
     store.confirmar_envio(enviados, aplicados=[a["id"], b["id"]])
     pendentes = sorted(r["id"] for r in store.para_envio())
-    ok(pendentes == sorted([a["id"], next(r["id"] for r in store.aves() if r["anilha"] == "A3")]),
-       "só sai da fila o que foi aceito E não mudou durante o envio")
+    ok(
+        pendentes == sorted([a["id"], next(r["id"] for r in store.aves() if r["anilha"] == "A3")]),
+        "só sai da fila o que foi aceito E não mudou durante o envio",
+    )
     ok(store.ave(b["id"]) is not None, "registro aceito segue no plantel")
 
 
@@ -194,20 +212,27 @@ def test_stale_e_substituidos():
     store = novo_store()
     a = criar(store, "A1", 2026, "M", nome="Versão local")
     enviados = store.para_envio()
-    mais_nova = {**enviados[0], "nome": "Versão do outro aparelho",
-                 "updated_at": "2099-01-01T00:00:00.000000+00:00", "seq": 5}
+    mais_nova = {
+        **enviados[0],
+        "nome": "Versão do outro aparelho",
+        "updated_at": "2099-01-01T00:00:00.000000+00:00",
+        "seq": 5,
+    }
     mudou = store.confirmar_envio(enviados, aplicados=[], stale=[mais_nova])
-    ok(mudou and store.ave(a["id"])["nome"] == "Versão do outro aparelho",
-       "versão mais recente do servidor prevalece")
+    ok(mudou and store.ave(a["id"])["nome"] == "Versão do outro aparelho", "versão mais recente do servidor prevalece")
     ok(store.pendentes() == 0, "registro resolvido sai da fila")
     substituidos = store.substituidos()
-    ok(len(substituidos) == 1 and substituidos[0]["registro"]["nome"] == "Versão local",
-       "a versão local que perdeu fica guardada")
+    ok(
+        len(substituidos) == 1 and substituidos[0]["registro"]["nome"] == "Versão local",
+        "a versão local que perdeu fica guardada",
+    )
     ok("seq" not in store.ave(a["id"]), "campo seq não vaza do servidor")
     store.restaurar_substituido(0)
     ok(store.ave(a["id"])["nome"] == "Versão local", "versão guardada volta como edição")
-    ok(store.pendentes() == 1 and store.ave(a["id"])["updated_at"] > "2099-01-01T00:00:00.000000+00:00",
-       "edição restaurada é a mais recente de todas")
+    ok(
+        store.pendentes() == 1 and store.ave(a["id"])["updated_at"] > "2099-01-01T00:00:00.000000+00:00",
+        "edição restaurada é a mais recente de todas",
+    )
     ok(store.substituidos() == [], "item restaurado sai da lista")
 
     # Edição local feita DEPOIS do envio: é mais nova, segue na fila e vence.
@@ -215,16 +240,26 @@ def test_stale_e_substituidos():
     enviados = store.para_envio()
     store.salvar_ave({**store.ave(b["id"]), "nome": "Editado depois de enviar"})
     store.confirmar_envio(enviados, aplicados=[], stale=[{**enviados[0], "seq": 9}])
-    ok(store.ave(b["id"])["nome"] == "Editado depois de enviar" and store.pendentes() == 1,
-       "edição local mais nova não é atropelada")
+    ok(
+        store.ave(b["id"])["nome"] == "Editado depois de enviar" and store.pendentes() == 1,
+        "edição local mais nova não é atropelada",
+    )
 
 
 def test_recebidos():
     store = novo_store()
-    remoto = {"entity": "bird", "id": novo_id(), "updated_at": "2026-10-01T10:00:00.000000+00:00",
-              "deleted": False, "seq": 3, "anilha": "R1", "ano": 2026, "sexo": "F",
-              "cor": "Branca", **{k: v for k, v in domain.CAMPOS_AVE.items()
-                                  if k not in ("anilha", "ano", "sexo", "cor")}}
+    remoto = {
+        "entity": "bird",
+        "id": novo_id(),
+        "updated_at": "2026-10-01T10:00:00.000000+00:00",
+        "deleted": False,
+        "seq": 3,
+        "anilha": "R1",
+        "ano": 2026,
+        "sexo": "F",
+        "cor": "Branca",
+        **{k: v for k, v in domain.CAMPOS_AVE.items() if k not in ("anilha", "ano", "sexo", "cor")},
+    }
     ok(store.aplicar_recebidos([remoto]) is True, "pull de registro novo muda a tela")
     ok(store.ave(remoto["id"])["anilha"] == "R1", "registro do servidor entra no plantel")
     ok("seq" not in store.ave(remoto["id"]), "seq do servidor não é guardado no registro")
@@ -232,41 +267,50 @@ def test_recebidos():
     ok(store.aplicar_recebidos([remoto]) is False, "receber de novo o mesmo registro não muda nada")
 
     # Edição no servidor de registro sem edição local pendente.
-    nova = {**remoto, "seq": 4, "cor": "Amarela",
-            "updated_at": "2026-10-02T10:00:00.000000+00:00"}
+    nova = {**remoto, "seq": 4, "cor": "Amarela", "updated_at": "2026-10-02T10:00:00.000000+00:00"}
     ok(store.aplicar_recebidos([nova]) is True, "atualização do servidor é aplicada")
     ok(store.ave(remoto["id"])["cor"] == "Amarela", "campo atualizado")
 
     # Exclusão feita em outro aparelho.
-    apagada = {**nova, "seq": 5, "deleted": True,
-               "updated_at": "2026-10-03T10:00:00.000000+00:00"}
+    apagada = {**nova, "seq": 5, "deleted": True, "updated_at": "2026-10-03T10:00:00.000000+00:00"}
     store.aplicar_recebidos([apagada])
     ok(store.ave(remoto["id"]) is None, "exclusão do servidor remove a ave")
 
     # Edição local pendente mais nova: não é atropelada pelo pull.
     local = criar(store, "L1", 2026, "M", nome="Meu nome")
-    conflito = {**local, "seq": 6, "nome": "Nome velho do servidor",
-                "updated_at": "2000-01-01T00:00:00.000000+00:00"}
+    conflito = {**local, "seq": 6, "nome": "Nome velho do servidor", "updated_at": "2000-01-01T00:00:00.000000+00:00"}
     store.aplicar_recebidos([conflito])
-    ok(store.ave(local["id"])["nome"] == "Meu nome" and store.pendentes() == 1,
-       "edição local pendente mais nova segue na fila")
+    ok(
+        store.ave(local["id"])["nome"] == "Meu nome" and store.pendentes() == 1,
+        "edição local pendente mais nova segue na fila",
+    )
 
     # Edição local pendente mais velha: o servidor vence e a local fica guardada.
-    conflito = {**local, "seq": 7, "nome": "Nome novo do servidor",
-                "updated_at": "2099-06-01T00:00:00.000000+00:00"}
+    conflito = {**local, "seq": 7, "nome": "Nome novo do servidor", "updated_at": "2099-06-01T00:00:00.000000+00:00"}
     store.aplicar_recebidos([conflito])
-    ok(store.ave(local["id"])["nome"] == "Nome novo do servidor" and store.pendentes() == 0,
-       "edição local pendente mais velha é substituída")
-    ok(store.substituidos()[-1]["registro"]["nome"] == "Meu nome",
-       "versão local perdida fica guardada")
+    ok(
+        store.ave(local["id"])["nome"] == "Nome novo do servidor" and store.pendentes() == 0,
+        "edição local pendente mais velha é substituída",
+    )
+    ok(store.substituidos()[-1]["registro"]["nome"] == "Meu nome", "versão local perdida fica guardada")
 
     # Registro ilegível não derruba o lote.
     store.definir_cursor(7)
     ok(store.cursor() == 7, "cursor do pull")
-    store.aplicar_recebidos([{"entity": "bird", "id": "x", "updated_at": "lixo"},
-                             {**domain.CAMPOS_AVE, "entity": "bird", "id": novo_id(),
-                              "updated_at": "2026-10-05T10:00:00.000000+00:00",
-                              "deleted": False, "anilha": "R2", "ano": 2026}])
+    store.aplicar_recebidos(
+        [
+            {"entity": "bird", "id": "x", "updated_at": "lixo"},
+            {
+                **domain.CAMPOS_AVE,
+                "entity": "bird",
+                "id": novo_id(),
+                "updated_at": "2026-10-05T10:00:00.000000+00:00",
+                "deleted": False,
+                "anilha": "R2",
+                "ano": 2026,
+            },
+        ]
+    )
     ok(any(a["anilha"] == "R2" for a in store.aves()), "registro inválido é ignorado, o resto passa")
 
 
@@ -274,12 +318,14 @@ def test_relogio_do_servidor():
     store = novo_store()
     a = criar(store, "A1", 2026, "M")
     # O servidor está um dia adiantado em relação ao aparelho.
-    amanha = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
+    amanha = (datetime.now(UTC) + timedelta(days=1)).isoformat()
     store.definir_offset(amanha)
     b = criar(store, "A2", 2026, "M")
     carimbo = datetime.fromisoformat(b["updated_at"])
-    ok(abs((carimbo - (datetime.now(timezone.utc) + timedelta(days=1))).total_seconds()) < 60,
-       "o carimbo segue o relógio do servidor")
+    ok(
+        abs((carimbo - (datetime.now(UTC) + timedelta(days=1))).total_seconds()) < 60,
+        "o carimbo segue o relógio do servidor",
+    )
     ok(b["updated_at"] > a["updated_at"], "edições seguintes vêm depois")
     c = store.salvar_ave({**store.ave(b["id"]), "nome": "de novo"})
     ok(c["updated_at"] > b["updated_at"], "edição no mesmo microssegundo ainda é mais nova")
@@ -288,31 +334,33 @@ def test_relogio_do_servidor():
 def test_clock_ahead():
     store = novo_store()
     a = criar(store, "A1", 2026, "M")
-    store.definir_offset((datetime.now(timezone.utc) + timedelta(days=30)).isoformat())
+    store.definir_offset((datetime.now(UTC) + timedelta(days=30)).isoformat())
     antigo = store.ave(a["id"])
     b = criar(store, "A2", 2026, "M")
-    daqui_um_mes = datetime.now(timezone.utc) + timedelta(days=29)
-    ok(b["updated_at"] > daqui_um_mes.strftime("%Y-%m-%dT%H:%M:%S.%f+00:00"),
-       "carimbo adiantado para o teste")
+    daqui_um_mes = datetime.now(UTC) + timedelta(days=29)
+    ok(b["updated_at"] > daqui_um_mes.strftime("%Y-%m-%dT%H:%M:%S.%f+00:00"), "carimbo adiantado para o teste")
     enviados = store.para_envio()
     ok(len(enviados) == 2, "dois pendentes")
-    recusa = [{"id": a["id"], "entity": "bird", "reason": "clock_ahead"},
-              {"id": b["id"], "entity": "bird", "reason": "clock_ahead"}]
+    recusa = [
+        {"id": a["id"], "entity": "bird", "reason": "clock_ahead"},
+        {"id": b["id"], "entity": "bird", "reason": "clock_ahead"},
+    ]
     # Tempo do servidor um instante depois da criação de `a`: independe da
     # resolução do relógio do Windows (~15 ms), que podia devolver o mesmo tick.
-    store.definir_offset((datetime.now(timezone.utc) + timedelta(seconds=1)).isoformat())
+    store.definir_offset((datetime.now(UTC) + timedelta(seconds=1)).isoformat())
     store.confirmar_envio(enviados, aplicados=[], invalid=recusa)
     ok(store.pendentes() == 2, "carimba de novo e tenta mais uma vez")
     ok(store.ave(a["id"])["updated_at"] > antigo["updated_at"], "novo carimbo")
-    ok(store.ave(b["id"])["updated_at"] < daqui_um_mes.strftime("%Y-%m-%dT%H:%M:%S.%f+00:00"),
-       "carimbo adiantado volta para o relógio do servidor")
+    ok(
+        store.ave(b["id"])["updated_at"] < daqui_um_mes.strftime("%Y-%m-%dT%H:%M:%S.%f+00:00"),
+        "carimbo adiantado volta para o relógio do servidor",
+    )
     enviados = store.para_envio()
     store.confirmar_envio(enviados, aplicados=[], invalid=recusa)
     ok(store.pendentes() == 0 and len(store.bloqueados()) == 2, "na segunda recusa, bloqueia")
     # Editar o registro devolve ele para a fila.
     store.salvar_ave({**store.ave(a["id"]), "nome": "Corrigido"})
-    ok(store.pendentes() == 1 and len(store.bloqueados()) == 1,
-       "edição destrava o registro bloqueado")
+    ok(store.pendentes() == 1 and len(store.bloqueados()) == 1, "edição destrava o registro bloqueado")
 
 
 def test_contas_isoladas():
@@ -349,8 +397,7 @@ def test_arquivo_ilegivel():
 def test_preferencias():
     store = novo_store()
     ok(store.preferencias()["sigla_anilha"] == "", "preferências começam vazias")
-    store.salvar_preferencias({"nome_criador": "José", "sigla_anilha": "cic",
-                               "numero_criador": "054", "clube": "CICC"})
+    store.salvar_preferencias({"nome_criador": "José", "sigla_anilha": "cic", "numero_criador": "054", "clube": "CICC"})
     prefs = store.preferencias()
     ok(prefs["nome_criador"] == "José" and prefs["sigla_anilha"] == "CIC", "preferências salvas")
     ok(store.pendentes() == 1, "preferências também sincronizam")

@@ -20,6 +20,7 @@ def iniciar(page):
         return
     try:
         from appfly_local_auth import AppflyLocalAuth
+
         svc = AppflyLocalAuth()
         page.services.append(svc)
 
@@ -27,7 +28,7 @@ def iniciar(page):
             try:
                 ok = await svc.available()
             except Exception:
-                ok = False
+                ok = False  # sem serviço no aparelho: a digital só não é oferecida
             _estado["disponivel"] = bool(ok)
             _estado["checado"] = True
             print(f"[BIO] biometria disponível: {ok}", flush=True)
@@ -66,8 +67,12 @@ def autenticar(page, on_ok, on_falha=None):
             elif on_falha:
                 try:
                     on_falha("Digital não reconhecida.")
-                except Exception:
-                    pass
+                except Exception as err:
+                    # O aviso de falha não chegou à tela: o criador ficaria
+                    # sem explicação. Fica registrado e o app segue fechado.
+                    from services import diagnostico
+
+                    diagnostico.erro(err, "avisar que a digital falhou")
 
         page.run_task(_job)
 

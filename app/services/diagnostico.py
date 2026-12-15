@@ -23,27 +23,28 @@ from functools import wraps
 from pathlib import Path
 
 from config import APP_NAME, APP_VERSION
+
 from services import protected_files as files
 from services import session_scope
 from services.api_client import APIError
 from services.data_paths import DATA_DIR
 
-MAX_ERROS = 30            # guardados no aparelho (os mais recentes)
-MAX_RASTRO = 14           # quadros do rastro em cada erro
-_JANELA_REPETICAO = 600   # mesmo erro, mesma tela e ação: conta como repetição
+MAX_ERROS = 30  # guardados no aparelho (os mais recentes)
+MAX_RASTRO = 14  # quadros do rastro em cada erro
+_JANELA_REPETICAO = 600  # mesmo erro, mesma tela e ação: conta como repetição
 _MAX_TEXTO = 400
 _LINHA_DO_RASTRO = re.compile(r'^\s*File "(.*)", line (\d+), in (.*)$')
 _CHAVE = ("tela", "acao", "tipo", "mensagem")
 
 _lock = threading.RLock()
-_tela = ""                    # tela aberta agora
+_tela = ""  # tela aberta agora
 # (ação, tela) do que o criador pediu — vale também na thread em que roda.
 _contexto = contextvars.ContextVar("appfly_contexto", default=None)
-_erros = []                   # do mais recente ao mais antigo
+_erros = []  # do mais recente ao mais antigo
 _plataforma = ""
 _instalado = {"thread": False, "sys": False}
 _anteriores = {}
-_ultimo = [None, 0.0]      # a exceção registrada há um instante (ver erro())
+_ultimo = [None, 0.0]  # a exceção registrada há um instante (ver erro())
 
 
 def _arquivo() -> Path:
@@ -53,6 +54,7 @@ def _arquivo() -> Path:
 # ------------------------------------------------------------
 # O que o app estava fazendo
 # ------------------------------------------------------------
+
 
 def tela(nome: str) -> None:
     """Registra a tela que está sendo aberta agora."""
@@ -96,6 +98,7 @@ def no_contexto(marcado: tuple):
 # Registro de erros
 # ------------------------------------------------------------
 
+
 def _quadro(arquivo: str, linha, funcao: str) -> str:
     partes = Path(arquivo).parts
     nome = "/".join(partes[-2:]) if len(partes) > 1 else partes[-1]
@@ -126,7 +129,8 @@ def _guardar(registro: dict) -> None:
         repetido = (
             primeiro is not None
             and registro["quando"] - primeiro.get("quando", 0) < _JANELA_REPETICAO
-            and all(primeiro.get(chave) == registro[chave] for chave in _CHAVE))
+            and all(primeiro.get(chave) == registro[chave] for chave in _CHAVE)
+        )
         if repetido:
             primeiro["vezes"] = primeiro.get("vezes", 1) + 1
             primeiro["quando"] = registro["quando"]
@@ -139,7 +143,7 @@ def _guardar(registro: dict) -> None:
         try:
             files.write(_arquivo(), _erros)
         except Exception:
-            pass   # cofre ainda fechado ou disco cheio: fica só na memória
+            pass  # cofre ainda fechado ou disco cheio: fica só na memória
 
 
 def erro(exc: BaseException, origem: str = "") -> dict:
@@ -161,15 +165,20 @@ def erro(exc: BaseException, origem: str = "") -> dict:
             mensagem = ""
         acao, tela_agora = contexto()
         registro = {
-            "quando": time.time(), "origem": str(origem or ""),
-            "tela": tela_agora, "acao": acao,
-            "tipo": type(exc).__name__, "mensagem": (mensagem[:_MAX_TEXTO] or "(sem mensagem)"),
+            "quando": time.time(),
+            "origem": str(origem or ""),
+            "tela": tela_agora,
+            "acao": acao,
+            "tipo": type(exc).__name__,
+            "mensagem": (mensagem[:_MAX_TEXTO] or "(sem mensagem)"),
             "rastro": _rastro(exc),
         }
         _ultimo[0], _ultimo[1] = exc, registro["quando"]
         _guardar(registro)
-        print(f"[DIAG] {' › '.join(p for p in (tela_agora, acao, origem) if p)}: "
-              f"{registro['tipo']}: {mensagem[:200]}", flush=True)
+        print(
+            f"[DIAG] {' › '.join(p for p in (tela_agora, acao, origem) if p)}: {registro['tipo']}: {mensagem[:200]}",
+            flush=True,
+        )
         return dict(registro)
     except Exception:
         return {}
@@ -186,16 +195,24 @@ def texto(mensagem: str, origem: str = "") -> dict:
         tipo, _, detalhe = linhas[-1].strip().partition(": ")
         with _lock:
             recente = dict(_erros[0]) if _erros else None
-        if (recente and time.time() - recente.get("quando", 0) < 2
-                and recente.get("tipo") == tipo and recente.get("mensagem") == detalhe):
+        if (
+            recente
+            and time.time() - recente.get("quando", 0) < 2
+            and recente.get("tipo") == tipo
+            and recente.get("mensagem") == detalhe
+        ):
             return {}
         acao, tela_agora = contexto()
         registro = {
-            "quando": time.time(), "origem": str(origem or ""),
-            "tela": tela_agora, "acao": acao, "tipo": tipo[:80] or "Erro",
+            "quando": time.time(),
+            "origem": str(origem or ""),
+            "tela": tela_agora,
+            "acao": acao,
+            "tipo": tipo[:80] or "Erro",
             "mensagem": detalhe[:_MAX_TEXTO],
-            "rastro": [_quadro(a.group(1), a.group(2), a.group(3))
-                       for a in map(_LINHA_DO_RASTRO.match, linhas) if a][-MAX_RASTRO:],
+            "rastro": [_quadro(a.group(1), a.group(2), a.group(3)) for a in map(_LINHA_DO_RASTRO.match, linhas) if a][
+                -MAX_RASTRO:
+            ],
         }
         _guardar(registro)
         return dict(registro)
@@ -205,6 +222,7 @@ def texto(mensagem: str, origem: str = "") -> dict:
 
 def proteger(funcao, origem: str = ""):
     """funcao com registro de erro: anota a exceção e a relança intacta."""
+
     @wraps(funcao)
     def run(*args, **kwargs):
         try:
@@ -212,6 +230,7 @@ def proteger(funcao, origem: str = ""):
         except Exception as err:
             erro(err, origem)
             raise
+
     return run
 
 
@@ -222,7 +241,7 @@ def carregar() -> None:
         try:
             guardados = files.read(_arquivo(), [])
         except Exception:
-            guardados = []     # ilegível ou cofre ainda fechado: começa limpo
+            guardados = []  # ilegível ou cofre ainda fechado: começa limpo
         limpos = [dict(item) for item in guardados if isinstance(item, dict)]
         limpos.sort(key=lambda item: item.get("quando") or 0, reverse=True)
         _erros = limpos[:MAX_ERROS]
@@ -249,6 +268,7 @@ def limpar() -> None:
 # Relatório
 # ------------------------------------------------------------
 
+
 def quando(instante: float) -> str:
     """Data e hora no fuso do aparelho, como no resto do app."""
     return time.strftime("%d/%m/%Y %H:%M:%S", time.localtime(instante))
@@ -258,12 +278,11 @@ def situacao() -> str:
     """Como está a sincronização agora (vale para o relatório e para
     o diálogo do Diagnóstico)."""
     from services import app_state
+
     estado = app_state.snapshot()
-    partes = ["online" if estado["online"] else "offline",
-              f"{estado['pending']} pendente(s)"]
+    partes = ["online" if estado["online"] else "offline", f"{estado['pending']} pendente(s)"]
     if estado.get("last_sync_at"):
-        partes.append("última sincronização " + time.strftime(
-            "%d/%m %H:%M", time.localtime(estado["last_sync_at"])))
+        partes.append("última sincronização " + time.strftime("%d/%m %H:%M", time.localtime(estado["last_sync_at"])))
     return " · ".join(partes)
 
 
@@ -291,8 +310,11 @@ def relatorio() -> str:
         vezes = item.get("vezes", 1)
         if vezes > 1:
             onde += f" (repetiu {vezes}×)"
-        linhas += ["", f"[{quando(item.get('quando') or 0)}] {onde}",
-                   f"  {item.get('tipo', 'Erro')}: {item.get('mensagem', '')}"]
+        linhas += [
+            "",
+            f"[{quando(item.get('quando') or 0)}] {onde}",
+            f"  {item.get('tipo', 'Erro')}: {item.get('mensagem', '')}",
+        ]
         linhas += [f"    {quadro}" for quadro in item.get("rastro") or []]
     return "\n".join(linhas)
 
@@ -300,6 +322,7 @@ def relatorio() -> str:
 # ------------------------------------------------------------
 # Exceções que ninguém tratou
 # ------------------------------------------------------------
+
 
 def instalar(plataforma: str = "") -> None:
     """Lê os registros de execuções anteriores e passa a anotar as exceções
@@ -313,8 +336,7 @@ def instalar(plataforma: str = "") -> None:
         anterior = loop.get_exception_handler()
 
         def _no_loop(_loop, ctx):
-            erro(ctx.get("exception") or RuntimeError(str(ctx.get("message") or "erro")),
-                 "loop da interface")
+            erro(ctx.get("exception") or RuntimeError(str(ctx.get("message") or "erro")), "loop da interface")
             if anterior:
                 anterior(_loop, ctx)
             else:
@@ -329,8 +351,10 @@ def instalar(plataforma: str = "") -> None:
         # livre, o segundo bloco trocaria o gancho chamado pelo primeiro.
         def _na_thread(args, _anterior=threading.excepthook):
             if args.exc_type is not SystemExit:
-                erro(args.exc_value if isinstance(args.exc_value, BaseException)
-                     else RuntimeError(str(args.exc_value)), "thread em segundo plano")
+                erro(
+                    args.exc_value if isinstance(args.exc_value, BaseException) else RuntimeError(str(args.exc_value)),
+                    "thread em segundo plano",
+                )
             if _anterior:
                 _anterior(args)
 
@@ -338,11 +362,11 @@ def instalar(plataforma: str = "") -> None:
         threading.excepthook = _na_thread
 
     if not _instalado["sys"]:
+
         def _no_processo(tipo, valor, rastro, _anterior=sys.excepthook):
             # Assinatura do gancho do processo: (tipo, valor, rastro).
             if tipo is not SystemExit:
-                erro(valor if isinstance(valor, BaseException) else RuntimeError(str(valor)),
-                     "processo")
+                erro(valor if isinstance(valor, BaseException) else RuntimeError(str(valor)), "processo")
             if _anterior:
                 _anterior(tipo, valor, rastro)
             else:

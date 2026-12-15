@@ -19,11 +19,11 @@ class Resultado:
     """O que aconteceu numa execução."""
 
     def __init__(self):
-        self.mudou = False        # a tela precisa repintar (algo entrou ou mudou)
+        self.mudou = False  # a tela precisa repintar (algo entrou ou mudou)
         self.enviados = 0
         self.recebidos = 0
-        self.erro = None          # APIError de rede/servidor (nunca de sessão)
-        self.bloqueados = 0       # registros que o servidor recusou
+        self.erro = None  # APIError de rede/servidor (nunca de sessão)
+        self.bloqueados = 0  # registros que o servidor recusou
 
     @property
     def sem_rede(self) -> bool:
@@ -45,6 +45,8 @@ def _pendentes_seguro(store) -> int:
     try:
         return store.pendentes()
     except Exception:
+        # Estamos dentro do tratamento de outro erro; o contador da memória
+        # (mesmo aproximado) basta para o chip, sem registrar de novo.
         return app_state.snapshot()["pending"]
 
 
@@ -65,9 +67,7 @@ def sincronizar(store, cliente=None) -> Resultado:
             _relogio(store, resposta)
             aplicados = resposta.get("applied") or []
             resultado.enviados += len(aplicados)
-            if store.confirmar_envio(lote, aplicados,
-                                     resposta.get("stale") or [],
-                                     resposta.get("invalid") or []):
+            if store.confirmar_envio(lote, aplicados, resposta.get("stale") or [], resposta.get("invalid") or []):
                 resultado.mudou = True
             if not (aplicados or resposta.get("stale") or resposta.get("invalid")):
                 # O servidor não processou nada deste lote: não insiste agora.
@@ -93,10 +93,10 @@ def sincronizar(store, cliente=None) -> Resultado:
         app_state.set_status(online=True, pending=store.pendentes())
         resultado.bloqueados = len(store.bloqueados())
     except session_scope.SessionChanged:
-        raise   # a conta mudou no meio: nada a reportar à conta nova
+        raise  # a conta mudou no meio: nada a reportar à conta nova
     except Exception as err:
         if erro_autenticacao_definitivo(err):
-            raise   # o chamador encerra a sessão
+            raise  # o chamador encerra a sessão
         # Erro do servidor ou de programação (não falta de rede): fica no
         # Diagnóstico já aqui, com o rastro completo.
         diagnostico.erro(err, "sincronização")

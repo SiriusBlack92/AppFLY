@@ -20,10 +20,9 @@ import traceback
 from pathlib import Path
 from types import SimpleNamespace
 
-import flet as ft
-
 import _controles
 import _isolated
+import flet as ft
 import main as app_main
 from _pagina import PaginaFalsa
 from components import genealogy_tree
@@ -51,8 +50,12 @@ def _simular_visor(comandos):
     if comandos is None:
         _apps_com_visor_simulado -= 1
         if _visor_real and _apps_com_visor_simulado <= 0:
-            (ft.InteractiveViewer.zoom, ft.InteractiveViewer.reset,
-             ft.InteractiveViewer.pan, genealogy_tree._na_tela) = _visor_real
+            (
+                ft.InteractiveViewer.zoom,
+                ft.InteractiveViewer.reset,
+                ft.InteractiveViewer.pan,
+                genealogy_tree._na_tela,
+            ) = _visor_real
             _visor_real = None
         return
     _apps_com_visor_simulado += 1
@@ -71,8 +74,12 @@ def _simular_visor(comandos):
 
     # No simulador a árvore não chega a ser montada numa página: sem isto o
     # componente acharia que ela já saiu da tela e não mandaria nada.
-    _visor_real = (ft.InteractiveViewer.zoom, ft.InteractiveViewer.reset,
-                   ft.InteractiveViewer.pan, genealogy_tree._na_tela)
+    _visor_real = (
+        ft.InteractiveViewer.zoom,
+        ft.InteractiveViewer.reset,
+        ft.InteractiveViewer.pan,
+        genealogy_tree._na_tela,
+    )
     ft.InteractiveViewer.zoom, ft.InteractiveViewer.reset = zoom, reset
     ft.InteractiveViewer.pan = pan
     genealogy_tree._na_tela = lambda controle: True
@@ -87,11 +94,11 @@ class App:
         self.servidor = servidor
         self.nome = nome
         self.pagina = None
-        self.excecoes = []        # o que ninguém tratou (thread, loop da interface)
-        self.comandos_do_visor = []   # o que a árvore pediu ao visualizador
-        self.saida_forcada = ""   # o app não saiu pela interface ao fechar
-        self._pendentes = []      # toques cujo manipulador ainda está rodando
-        self._deixa_passar = ()   # exceções que o teste espera neste momento
+        self.excecoes = []  # o que ninguém tratou (thread, loop da interface)
+        self.comandos_do_visor = []  # o que a árvore pediu ao visualizador
+        self.saida_forcada = ""  # o app não saiu pela interface ao fechar
+        self._pendentes = []  # toques cujo manipulador ainda está rodando
+        self._deixa_passar = ()  # exceções que o teste espera neste momento
         self._loop = self._thread = self._parar = self._pronto = None
         self._fechando = False
 
@@ -131,8 +138,7 @@ class App:
             self._gancho_thread(args)
 
         threading.excepthook = _na_thread
-        self._thread = threading.Thread(target=self._rodar, name=f"appfly-e2e-{self.nome}",
-                                        daemon=True)
+        self._thread = threading.Thread(target=self._rodar, name=f"appfly-e2e-{self.nome}", daemon=True)
         self._thread.start()
         if not self._pronto.wait(20):
             raise AssertionError("o app não chegou a rodar")
@@ -147,8 +153,8 @@ class App:
 
             def _no_loop(_loop, ctx):
                 if not self._fechando:
-                    self.excecoes.append(ctx.get("exception")
-                                         or RuntimeError(str(ctx.get("message"))))
+                    self.excecoes.append(ctx.get("exception") or RuntimeError(str(ctx.get("message"))))
+
             loop.set_exception_handler(_no_loop)
             try:
                 await app_main.main(self.pagina)
@@ -167,11 +173,12 @@ class App:
         try:
             # O Flet avisa a página de que a sessão terminou.
             for evento in ("on_disconnect", "on_close"):
-                if getattr(self.pagina, evento, None):
-                    self.no_loop(lambda f=getattr(self.pagina, evento): f(None))
+                tratador = getattr(self.pagina, evento, None)
+                if tratador:
+                    self.no_loop(lambda f=tratador: f(None))
         except Exception:
             pass
-        time.sleep(0.2)     # a sincronização em segundo plano encerra com a sessão
+        time.sleep(0.2)  # a sincronização em segundo plano encerra com a sessão
         self._fechando = True
         session_scope.invalidate()
         api.ao_renovar = None
@@ -192,8 +199,7 @@ class App:
                 if api.has_token() and self.nome_da_tela != NOME_ENTRADA:
                     self.sair()
             except Exception as err:
-                self.saida_forcada = "".join(
-                    traceback.format_exception_only(type(err), err))
+                self.saida_forcada = "".join(traceback.format_exception_only(type(err), err))
         self.fechar()
 
     def reabrir(self):
@@ -227,11 +233,10 @@ class App:
 
     def campo_n(self, rotulo, indice: int = 0) -> ft.TextField:
         """O n-ésimo campo com o rótulo (cada filhote tem o seu “Anilha”)."""
-        achados = [c for c in _controles.todos(self.tela)
-                   if isinstance(c, ft.TextField) and c.label == rotulo]
+        achados = [c for c in _controles.todos(self.tela) if isinstance(c, ft.TextField) and c.label == rotulo]
         assert len(achados) > indice, (
-            f"o {indice + 1}.º campo {rotulo!r} não está na tela "
-            f"{self.nome_da_tela!r}: {len(achados)} montado(s)")
+            f"o {indice + 1}.º campo {rotulo!r} não está na tela {self.nome_da_tela!r}: {len(achados)} montado(s)"
+        )
         return achados[indice]
 
     def erro_do(self, controle) -> str:
@@ -263,7 +268,7 @@ class App:
         """Os rótulos dos botões do diálogo aberto."""
         dlg = self.dialogo()
         rotulos = []
-        for controle in (_controles.todos(dlg) if dlg is not None else []):
+        for controle in _controles.todos(dlg) if dlg is not None else []:
             if not isinstance(controle, ft.TextButton):
                 continue
             rotulo = getattr(controle, "text", None) or getattr(controle, "content", None)
@@ -282,20 +287,21 @@ class App:
 
     def visivel(self, prefixo) -> bool:
         """O bloco cujo texto começa assim está aparecendo na tela?"""
-        achados = [c for c in _controles.todos(self.tela) if isinstance(c, ft.Container)
-                   and any(isinstance(t, ft.Text) and str(t.value).startswith(prefixo)
-                           for t in _controles.todos(c))]
+        achados = [
+            c
+            for c in _controles.todos(self.tela)
+            if isinstance(c, ft.Container)
+            and any(isinstance(t, ft.Text) and str(t.value).startswith(prefixo) for t in _controles.todos(c))
+        ]
         if not achados:
             raise AssertionError(f"nenhum bloco com o texto {prefixo!r}")
-        return bool(achados[-1].visible)      # o mais interno é quem liga e desliga
+        return bool(achados[-1].visible)  # o mais interno é quem liga e desliga
 
     def abrir_card(self, trecho):
         """Toca no cartão de ave que contém o texto."""
         for cartao in (c for c in _controles.todos(self.tela) if isinstance(c, ft.Card)):
-            if any(isinstance(t, ft.Text) and trecho in str(t.value)
-                   for t in _controles.todos(cartao)):
-                self.tocar(next(c for c in _controles.todos(cartao)
-                                if getattr(c, "on_click", None)))
+            if any(isinstance(t, ft.Text) and trecho in str(t.value) for t in _controles.todos(cartao)):
+                self.tocar(next(c for c in _controles.todos(cartao) if getattr(c, "on_click", None)))
                 return
         raise AssertionError(f"nenhum cartão com {trecho!r}")
 
@@ -307,8 +313,7 @@ class App:
 
     def arquivos(self) -> list:
         """Arquivos do app no "aparelho" (caminhos relativos)."""
-        return sorted(p.relative_to(RAIZ_DADOS).as_posix()
-                      for p in RAIZ_DADOS.rglob("*") if p.is_file())
+        return sorted(p.relative_to(RAIZ_DADOS).as_posix() for p in RAIZ_DADOS.rglob("*") if p.is_file())
 
     def tem_sessao_salva(self) -> bool:
         return any(n.startswith("session") for n in self.arquivos())
@@ -324,8 +329,8 @@ class App:
         """Marca a caixa de seleção que contém o texto (Política de Privacidade)."""
         for controle in _controles.todos(self.tela):
             if isinstance(controle, ft.Checkbox) and any(
-                    rotulo in str(t.value) for t in _controles.todos(controle)
-                    if isinstance(t, ft.Text)):
+                rotulo in str(t.value) for t in _controles.todos(controle) if isinstance(t, ft.Text)
+            ):
                 controle.value = True
                 return
         raise AssertionError(f"caixa de seleção {rotulo!r} não montada")
@@ -343,7 +348,9 @@ class App:
                 chave = interruptores[0]
                 evento = SimpleNamespace(control=SimpleNamespace(value=valor))
 
-                def _mudar():
+                # Os valores entram como padrão dos parâmetros: cada iteração
+                # guarda os seus, não os da última volta do laço.
+                def _mudar(chave=chave, evento=evento, valor=valor):
                     chave.value = valor
                     chave.on_change(evento)
 
@@ -376,15 +383,14 @@ class App:
     def conferir(self):
         # Toque cujo manipulador é corrotina (o Flet o aguarda; aqui ele
         # vira tarefa) e que caiu no meio do caminho.
-        self._pendentes = [tarefa for tarefa in self._pendentes
-                           if not tarefa.done() or not self._caiu(tarefa)]
+        self._pendentes = [tarefa for tarefa in self._pendentes if not tarefa.done() or not self._caiu(tarefa)]
         if self._deixa_passar:
-            self.excecoes = [err for err in self.excecoes
-                             if not isinstance(err, self._deixa_passar)]
+            self.excecoes = [err for err in self.excecoes if not isinstance(err, self._deixa_passar)]
         if self.excecoes:
             err = self.excecoes[0]
-            raise AssertionError("o app caiu sem tratamento:\n" + "".join(
-                traceback.format_exception(type(err), err, err.__traceback__)))
+            raise AssertionError(
+                "o app caiu sem tratamento:\n" + "".join(traceback.format_exception(type(err), err, err.__traceback__))
+            )
 
     def _caiu(self, tarefa) -> bool:
         if not tarefa.cancelled():
@@ -401,10 +407,13 @@ class App:
                 return True
             time.sleep(0.01)
         recentes = diagnostico.erros()[:1]
-        onde = (f"\n  tela agora: {self.nome_da_tela}\n  último aviso: {self._ultimo_aviso()!r}"
-                + (f"\n  erro registrado: {recentes[0].get('tela')} › "
-                   f"{recentes[0].get('acao')} · {recentes[0].get('tipo')}: "
-                   f"{recentes[0].get('mensagem')}" if recentes else ""))
+        onde = f"\n  tela agora: {self.nome_da_tela}\n  último aviso: {self._ultimo_aviso()!r}" + (
+            f"\n  erro registrado: {recentes[0].get('tela')} › "
+            f"{recentes[0].get('acao')} · {recentes[0].get('tipo')}: "
+            f"{recentes[0].get('mensagem')}"
+            if recentes
+            else ""
+        )
         raise NaoAconteceu(f"esperou {limite:g}s por: {descricao}{onde}")
 
     def esperar_tela(self, nome, limite=6.0):
@@ -417,6 +426,7 @@ class App:
             if inspect.iscoroutine(resultado):
                 # Manipulador `async def`: o Flet o aguarda como tarefa.
                 self._pendentes.append(asyncio.ensure_future(resultado))
+
         self.no_loop(_toque)
         self.drenar()
         self.conferir()
@@ -437,10 +447,16 @@ class App:
 
     def voltar(self):
         """A seta de voltar do cabeçalho."""
-        seta = next((c for c in _controles.todos(self.tela)
-                     if getattr(c, "on_click", None)
-                     and isinstance(getattr(c, "content", None), ft.Icon)
-                     and c.content.icon == _SETOA), None)
+        seta = next(
+            (
+                c
+                for c in _controles.todos(self.tela)
+                if getattr(c, "on_click", None)
+                and isinstance(getattr(c, "content", None), ft.Icon)
+                and c.content.icon == _SETOA
+            ),
+            None,
+        )
         assert seta is not None, f"a tela {self.nome_da_tela!r} não tem seta de voltar"
         self.tocar(seta)
 
@@ -452,12 +468,12 @@ class App:
         que escape deste toque — o Flet a entrega ao diálogo de erro do app."""
         view = self.pagina.views[0]
         assert view.can_pop is False and view.on_confirm_pop, (
-            "o app não ligou o botão Voltar à view raiz (can_pop=False + on_confirm_pop)")
+            "o app não ligou o botão Voltar à view raiz (can_pop=False + on_confirm_pop)"
+        )
         antes = len(view.respostas)
         self._deixa_passar = deixa_passar if isinstance(deixa_passar, tuple) else (deixa_passar,)
         try:
-            self.no_loop(lambda: asyncio.ensure_future(
-                view.on_confirm_pop(SimpleNamespace(control=view))))
+            self.no_loop(lambda: asyncio.ensure_future(view.on_confirm_pop(SimpleNamespace(control=view))))
             self.esperar(lambda: len(view.respostas) > antes, "a resposta ao botão Voltar", 4)
             self.drenar(2)
             self.conferir()
@@ -508,6 +524,7 @@ class App:
 
     def entrar(self, email="criador@teste.com", senha=None):
         from _servidor_falso import SENHA
+
         self.escrever("E-mail", email)
         self.escrever("Senha", senha or SENHA)
         self.tocar_em("Entrar")
@@ -538,8 +555,7 @@ class App:
         """Espera o diálogo «titulo»; False se ele não aparece (nem sempre
         aparece — pendências, por exemplo)."""
         try:
-            self.esperar(lambda: self.titulo_do_dialogo() == titulo,
-                         f"o diálogo «{titulo}» abrir", limite)
+            self.esperar(lambda: self.titulo_do_dialogo() == titulo, f"o diálogo «{titulo}» abrir", limite)
             return True
         except NaoAconteceu:
             return False
@@ -588,6 +604,7 @@ class App:
     def escolher_data(self, rotulo, iso):
         """Escolhe a data (aaaa-mm-dd) no calendário do campo."""
         from datetime import date
+
         self.tocar(self.botao(rotulo))
         calendario = self.pagina.dialogos[-1]
         assert isinstance(calendario, ft.DatePicker), "o calendário não abriu"
@@ -622,10 +639,16 @@ class App:
 
     def tocar_icone(self, icone):
         """Toca no controle clicável que traz só o ícone (setas do Painel)."""
-        alvo = next((c for c in _controles.todos(self.tela)
-                     if getattr(c, "on_click", None)
-                     and isinstance(getattr(c, "content", None), ft.Icon)
-                     and c.content.icon == icone), None)
+        alvo = next(
+            (
+                c
+                for c in _controles.todos(self.tela)
+                if getattr(c, "on_click", None)
+                and isinstance(getattr(c, "content", None), ft.Icon)
+                and c.content.icon == icone
+            ),
+            None,
+        )
         assert alvo is not None, f"nenhum controle tocável com o ícone {icone!r}"
         self.tocar(alvo)
 
@@ -638,6 +661,7 @@ def recomecar(anterior=None):
     """O app anterior sai; o celular volta à fábrica e o servidor esvazia.
     Devolve (app já aberto na primeira tela, servidor)."""
     from _servidor_falso import ServidorFalso
+
     diagnostico.desinstalar()
     diagnostico.limpar()
     if anterior is not None:
@@ -656,6 +680,7 @@ class DigitalFalsa:
 
     def instalar(self):
         from services import biometria
+
         self._reais = (biometria.disponivel, biometria.autenticar)
         biometria.disponivel = lambda: True
 
@@ -670,6 +695,7 @@ class DigitalFalsa:
 
     def desinstalar(self):
         from services import biometria
+
         if self._reais:
             biometria.disponivel, biometria.autenticar = self._reais
             self._reais = None

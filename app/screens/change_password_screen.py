@@ -5,16 +5,18 @@
 #       sessões (outros aparelhos) são desconectadas, esta continua.
 # ============================================================
 import flet as ft
-
-from components.form import (BotaoPrimario, aviso, campo, cartao, limpar_erros,
-                             rodar_acao, tela_fluxo, titulo_cartao)
+from components.form import BotaoPrimario, aviso, campo, cartao, limpar_erros, rodar_acao, tela_fluxo, titulo_cartao
 from components.loading import snack_success
 
 
 def ChangePasswordScreen(page: ft.Page, on_salvar, on_voltar) -> ft.Container:
     f_atual = campo("Senha atual", icone=ft.Icons.LOCK_OUTLINE, senha=True)
-    f_nova = campo("Nova senha", icone=ft.Icons.LOCK_OUTLINE, senha=True,
-                   dica="Pelo menos 8 caracteres; não use senha comum nem só números")
+    f_nova = campo(
+        "Nova senha",
+        icone=ft.Icons.LOCK_OUTLINE,
+        senha=True,
+        dica="Pelo menos 8 caracteres; não use senha comum nem só números",
+    )
     f_confirma = campo("Confirme a nova senha", icone=ft.Icons.LOCK_OUTLINE, senha=True)
 
     def _salvar(e=None):
@@ -35,19 +37,26 @@ def ChangePasswordScreen(page: ft.Page, on_salvar, on_voltar) -> ft.Container:
             snack_success(page, "Senha alterada.")
             on_voltar()
 
-        rodar_acao(page, botao, lambda: on_salvar(atual, senha),
-                   campos={"old_password": f_atual, "new_password": f_nova},
-                   ao_sucesso=_pronto)
+        rodar_acao(
+            page,
+            botao,
+            lambda: on_salvar(atual, senha),
+            campos={"old_password": f_atual, "new_password": f_nova},
+            ao_sucesso=_pronto,
+        )
 
     botao = BotaoPrimario("Alterar senha", _salvar)
     f_confirma.on_submit = _salvar
 
     return tela_fluxo(
-        page, "Alterar senha", "Mantenha sua conta segura",
-        cartao(*titulo_cartao("Escolha a senha nova"),
-               f_atual, f_nova, f_confirma, botao.controle),
-        aviso("Ao alterar, os outros aparelhos com esta conta serão desconectados "
-              "e precisarão entrar de novo. Este aparelho continua conectado.",
-              icone=ft.Icons.INFO_OUTLINE),
+        page,
+        "Alterar senha",
+        "Mantenha sua conta segura",
+        cartao(*titulo_cartao("Escolha a senha nova"), f_atual, f_nova, f_confirma, botao.controle),
+        aviso(
+            "Ao alterar, os outros aparelhos com esta conta serão desconectados "
+            "e precisarão entrar de novo. Este aparelho continua conectado.",
+            icone=ft.Icons.INFO_OUTLINE,
+        ),
         on_voltar=on_voltar,
     )

@@ -17,12 +17,12 @@ import sys
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RAIZ)
 
-import flet as ft
+# Os aliases de compatibilidade (os MESMOS do main.py) entram no `flet` no
+# import — por isso estes dois imports ficam depois do sys.path.
+import components.flet_compat  # noqa: F401, E402
+import flet as ft  # noqa: E402
 
-# Shims de compatibilidade — os MESMOS do main.py (aplicados no import).
-import components.flet_compat  # noqa: F401
-
-PASTAS = ["screens", "components", "services", "main.py", "config.py"]
+PASTAS = ["screens", "components", "services", "fluxo", "main.py", "config.py"]
 
 
 def _params_aceitos(cls):
@@ -69,23 +69,19 @@ def main():
                     try:
                         getattr(getattr(ft, raiz.attr), no.attr)
                     except AttributeError:
-                        problemas.append((
-                            arquivo,
-                            f"ft.{raiz.attr}.{no.attr} NÃO EXISTE neste flet "
-                            f"(linha {no.lineno})"))
+                        problemas.append(
+                            (arquivo, f"ft.{raiz.attr}.{no.attr} NÃO EXISTE neste flet (linha {no.lineno})")
+                        )
             if not isinstance(no, ast.Call):
                 continue
             func = no.func
             # ft.XXX(...) — só chamadas qualificadas no namespace ft
-            if not (isinstance(func, ast.Attribute)
-                    and isinstance(func.value, ast.Name)
-                    and func.value.id == "ft"):
+            if not (isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name) and func.value.id == "ft"):
                 continue
             nome_cls = func.attr
             alvo = getattr(ft, nome_cls, None)
             if alvo is None:
-                problemas.append(
-                    (arquivo, f"ft.{nome_cls} NÃO EXISTE neste flet"))
+                problemas.append((arquivo, f"ft.{nome_cls} NÃO EXISTE neste flet"))
                 continue
             if inspect.isclass(alvo):
                 aceitos, _ = _params_aceitos(alvo)
@@ -95,10 +91,12 @@ def main():
                     if kw.arg is None:  # **kwargs — não dá para checar
                         continue
                     if kw.arg not in aceitos:
-                        problemas.append((
-                            arquivo,
-                            f"ft.{nome_cls}(...) recebeu '{kw.arg}' "
-                            f"— não está na assinatura (linha {no.lineno})"))
+                        problemas.append(
+                            (
+                                arquivo,
+                                f"ft.{nome_cls}(...) recebeu '{kw.arg}' — não está na assinatura (linha {no.lineno})",
+                            )
+                        )
             elif not (inspect.isfunction(alvo) or inspect.isbuiltin(alvo)):
                 # enum/membro acessado como chamável — verifica existência
                 continue

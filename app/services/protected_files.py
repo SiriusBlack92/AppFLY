@@ -1,7 +1,9 @@
 """JSON cifrado, substituição atômica e corrupção sem descarte silencioso."""
+
 import json
 import os
 from pathlib import Path
+
 from services import crypto
 
 

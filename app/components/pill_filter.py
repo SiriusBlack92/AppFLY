@@ -6,7 +6,6 @@
 # do celular).
 # ============================================================
 import flet as ft
-
 from config import COLOR_TEXT_SOFT, COLOR_VIOLET, COLOR_WHITE
 
 
@@ -22,8 +21,7 @@ def filtros_pill(itens, ativo: str, ao_escolher):
     def _estilo(btn, chave):
         ligada = chave == estado["ativo"]
         btn.bgcolor = COLOR_VIOLET if ligada else COLOR_WHITE
-        btn.border = (ft.border.all(1.2, COLOR_VIOLET) if ligada
-                      else ft.border.all(1, "#E5E7EB"))
+        btn.border = ft.border.all(1.2, COLOR_VIOLET) if ligada else ft.border.all(1, "#E5E7EB")
         btn.content.color = COLOR_WHITE if ligada else COLOR_TEXT_SOFT
         btn.shadow = ft.BoxShadow(blur_radius=10, color="#317C3AED") if ligada else None
 
@@ -39,8 +37,9 @@ def filtros_pill(itens, ativo: str, ao_escolher):
                 try:
                     pilha.update()
                 except Exception:
-                    pass
+                    pass  # pílula fora da página (recém-montada): entra já estilizada
             ao_escolher(chave)
+
         return _run
 
     for chave, rotulo in itens:

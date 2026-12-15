@@ -17,7 +17,7 @@ class ViewFalsa:
     def __init__(self):
         self.can_pop = True
         self.on_confirm_pop = None
-        self.respostas = []       # o que o app respondeu, toque após toque
+        self.respostas = []  # o que o app respondeu, toque após toque
 
     async def confirm_pop(self, should_pop):
         self.respostas.append(should_pop)

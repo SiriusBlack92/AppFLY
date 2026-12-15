@@ -1,4 +1,5 @@
 """Identidade e geração de sessão; tarefas antigas não gravam na conta nova."""
+
 import contextvars
 import hashlib
 import threading
@@ -63,25 +64,18 @@ def scope(token=None):
         _task.reset(marker)
 
 
-def guarded(fn):
-    @wraps(fn)
-    def run(*args, **kwargs):
-        token = snapshot()
-        with lock, scope(token):
-            return fn(*args, **kwargs)
-    return run
-
-
 def serialized(fn):
     @wraps(fn)
     def run(*args, **kwargs):
         with lock:
             return fn(*args, **kwargs)
+
     return run
 
 
 def bind_task(fn):
     token = snapshot()
+
     @wraps(fn)
     def run(*args, **kwargs):
         try:
@@ -89,4 +83,5 @@ def bind_task(fn):
                 return fn(*args, **kwargs)
         except SessionChanged:
             return None
+
     return run

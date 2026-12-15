@@ -11,7 +11,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import _isolated  # noqa: F401 — dados fictícios e sessão de teste
-
 from services import plantel_store, session_scope
 from services.plantel_store import PlantelStore
 from services.sync import sincronizar
@@ -21,6 +20,7 @@ RAIZ = Path(_isolated._directory.name) / "aparelhos"
 
 def limpar_aparelhos():
     import shutil
+
     shutil.rmtree(RAIZ, ignore_errors=True)
 
 

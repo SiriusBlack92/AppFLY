@@ -11,18 +11,18 @@ import re
 import unicodedata
 from datetime import datetime
 
+from config import APP_NAME, SEXO_CORES
 from fpdf import FPDF
 
-from config import APP_NAME, SEXO_CORES
 from services import domain, pedigree
 
-LARGURA = 210           # A4 retrato (mm)
+LARGURA = 210  # A4 retrato (mm)
 MARGEM = 12
-ROTULO_GERACAO = 26     # coluna dos títulos de geração, à esquerda
-POR_LINHA = 4           # aves por linha em cada geração
+ROTULO_GERACAO = 26  # coluna dos títulos de geração, à esquerda
+POR_LINHA = 4  # aves por linha em cada geração
 ESPACO = 4
 ALTURA_CELULA = 12
-LARGURA_AVE = 84        # a casa da ave consultada não estica a página toda
+LARGURA_AVE = 84  # a casa da ave consultada não estica a página toda
 
 VIOLETA = (124, 58, 237)
 VIOLETA_ESCURO = (76, 29, 149)
@@ -36,7 +36,7 @@ TEXTO_AVISO = (146, 64, 14)
 
 
 def _rgb(hexa: str) -> tuple:
-    return tuple(int(hexa[i:i + 2], 16) for i in (1, 3, 5))
+    return tuple(int(hexa[i : i + 2], 16) for i in (1, 3, 5))
 
 
 CORES_SEXO = {sexo: _rgb(cor) for sexo, cor in SEXO_CORES.items()}
@@ -44,8 +44,16 @@ CORES_SEXO = {sexo: _rgb(cor) for sexo, cor in SEXO_CORES.items()}
 
 # O que a fonte padrão não tem ganha um equivalente simples (aspas
 # curvas, travessão, reticências) em vez de simplesmente sumir.
-_EQUIVALENTES = {0x201C: '"', 0x201D: '"', 0x2018: "'", 0x2019: "'",
-                 0x2013: "-", 0x2014: "-", 0x2026: "...", 0x00A0: " "}
+_EQUIVALENTES = {
+    0x201C: '"',
+    0x201D: '"',
+    0x2018: "'",
+    0x2019: "'",
+    0x2013: "-",
+    0x2014: "-",
+    0x2026: "...",
+    0x00A0: " ",
+}
 
 
 def latin(texto) -> str:
@@ -106,8 +114,7 @@ class Documento(FPDF):
         self.set_y(-13)
         self.set_font("Helvetica", "I", 7.5)
         self.set_text_color(*COR_SUAVE)
-        self.cell(0, 5, latin(f"{APP_NAME} · Controle de Plantel · "
-                              f"emitido em {self.emitido_em}"), align="C")
+        self.cell(0, 5, latin(f"{APP_NAME} · Controle de Plantel · emitido em {self.emitido_em}"), align="C")
 
 
 def cabecalho(pdf, titulo: str, subtitulo: str, preferencias: dict) -> float:
@@ -126,8 +133,7 @@ def cabecalho(pdf, titulo: str, subtitulo: str, preferencias: dict) -> float:
     altura = 30
 
     # Cabeçalho do criador: o que estiver preenchido no Perfil.
-    criador = [str(preferencias.get(campo) or "").strip()
-               for campo in ("nome_criador", "nome_canaril", "clube")]
+    criador = [str(preferencias.get(campo) or "").strip() for campo in ("nome_criador", "nome_canaril", "clube")]
     criador = [item for item in criador if item]
     if not criador:
         return altura
@@ -187,8 +193,7 @@ def gerar(ave: dict, obter_ave, preferencias: dict = None, emitido_em=None) -> b
     niveis = pedigree.linhas(ave["id"], obter_ave)
     if not niveis:
         # O resolver não achou a própria ave: ela ainda é o motivo do PDF.
-        niveis = [[{"ave": ave, "estado": "ok", "id": ave.get("id"), "pais": [None, None]}],
-                  [None, None]]
+        niveis = [[{"ave": ave, "estado": "ok", "id": ave.get("id"), "pais": [None, None]}], [None, None]]
     pdf = Documento(unit="mm", format="A4")
     pdf.emitido_em = (emitido_em or datetime.now()).strftime("%d/%m/%Y às %H:%M")
     pdf.set_margins(MARGEM, MARGEM, MARGEM)
@@ -207,12 +212,16 @@ def gerar(ave: dict, obter_ave, preferencias: dict = None, emitido_em=None) -> b
     pdf.set_font("Helvetica", "B", 18)
     pdf.set_text_color(*COR_TEXTO)
     pdf.cell(0, 9, latin(domain.anilha(ave)))
-    detalhes = [item for item in (
-        ave.get("nome") or "",
-        domain.sexo_rotulo(ave.get("sexo")) if ave.get("sexo") else "",
-        ave.get("cor") or "",
-        "nascida em " + domain.data_br(ave.get("data_nascimento"))
-        if ave.get("data_nascimento") else "") if item]
+    detalhes = [
+        item
+        for item in (
+            ave.get("nome") or "",
+            domain.sexo_rotulo(ave.get("sexo")) if ave.get("sexo") else "",
+            ave.get("cor") or "",
+            "nascida em " + domain.data_br(ave.get("data_nascimento")) if ave.get("data_nascimento") else "",
+        )
+        if item
+    ]
     if detalhes:
         pdf.ln(9.5)
         pdf.set_font("Helvetica", "", 10)
@@ -224,13 +233,14 @@ def gerar(ave: dict, obter_ave, preferencias: dict = None, emitido_em=None) -> b
     area = LARGURA - x0 - MARGEM
     rotulos = pedigree.titulos_geracoes(len(niveis))
     y = pdf.get_y() + 6
-    for indice, (rotulo, nivel) in enumerate(zip(rotulos, niveis)):
+    # Um rótulo por nível: titulos_geracoes(len(niveis)) devolve exatamente len(niveis).
+    for indice, (rotulo, nivel) in enumerate(zip(rotulos, niveis, strict=True)):
         celulas = list(nivel)
         por_linha = min(POR_LINHA, len(celulas))
         largura = (area - (por_linha - 1) * ESPACO) / por_linha
         if indice == 0:
             largura = min(largura, LARGURA_AVE)
-        linhas = [celulas[i:i + por_linha] for i in range(0, len(celulas), por_linha)]
+        linhas = [celulas[i : i + por_linha] for i in range(0, len(celulas), por_linha)]
         altura = len(linhas) * ALTURA_CELULA + (len(linhas) - 1) * ESPACO
 
         pdf.set_text_color(*COR_TEXTO)
@@ -244,9 +254,14 @@ def gerar(ave: dict, obter_ave, preferencias: dict = None, emitido_em=None) -> b
 
         for n, linha in enumerate(linhas):
             for coluna, no in enumerate(linha):
-                _celula(pdf, x0 + coluna * (largura + ESPACO),
-                        y + n * (ALTURA_CELULA + ESPACO), largura, no,
-                        destaque=indice == 0)
+                _celula(
+                    pdf,
+                    x0 + coluna * (largura + ESPACO),
+                    y + n * (ALTURA_CELULA + ESPACO),
+                    largura,
+                    no,
+                    destaque=indice == 0,
+                )
 
         y += altura + 6
         if indice < len(niveis) - 1:
@@ -256,6 +271,5 @@ def gerar(ave: dict, obter_ave, preferencias: dict = None, emitido_em=None) -> b
     pdf.set_xy(MARGEM, y)
     pdf.set_font("Helvetica", "I", 8)
     pdf.set_text_color(*COR_SUAVE)
-    pdf.cell(0, 5, latin("As casas “não informado” são aves que ainda não foram "
-                          "cadastradas no plantel."))
+    pdf.cell(0, 5, latin("As casas “não informado” são aves que ainda não foram cadastradas no plantel."))
     return bytes(pdf.output())

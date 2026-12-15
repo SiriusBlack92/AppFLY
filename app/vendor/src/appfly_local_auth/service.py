@@ -4,16 +4,15 @@ O decorator @control define o tipo do controle ("appfly_local_auth"),
 que a extensão Dart (flutter/appfly_local_auth) registra em
 createService.
 """
+
 import flet as ft
 
 
 @ft.control("appfly_local_auth")
 class AppflyLocalAuth(ft.Service):
-
     async def storage_key(self, allow_create: bool = False) -> str:
         """Chave AES desta instalação, guardada no Keystore do aparelho."""
-        result = await self._invoke_method(
-            method_name="storage_key", arguments={"allow_create": allow_create})
+        result = await self._invoke_method(method_name="storage_key", arguments={"allow_create": allow_create})
         if not isinstance(result, str) or result.startswith("error:"):
             raise RuntimeError("Não foi possível acessar a chave protegida do aparelho.")
         return result

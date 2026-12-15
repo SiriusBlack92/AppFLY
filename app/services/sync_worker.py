@@ -13,8 +13,8 @@ import time
 
 
 class SyncWorker:
-    ESPERA_DEBOUNCE = 1.2       # junta alterações digitadas em sequência
-    INTERVALO_ATIVO = 120.0     # segundos entre conferências com o app aberto
+    ESPERA_DEBOUNCE = 1.2  # junta alterações digitadas em sequência
+    INTERVALO_ATIVO = 120.0  # segundos entre conferências com o app aberto
     ESPERA_REDE_INICIAL = 10.0  # primeira espera depois de ficar sem rede
     ESPERA_REDE_MAXIMA = 300.0
 
@@ -43,8 +43,7 @@ class SyncWorker:
             if self.ativo:
                 return
             self._parar.clear()
-            self._thread = threading.Thread(target=self._rodar, name="appfly-sync",
-                                            daemon=True)
+            self._thread = threading.Thread(target=self._rodar, name="appfly-sync", daemon=True)
             self._thread.start()
 
     def parar(self):
@@ -75,8 +74,7 @@ class SyncWorker:
             limite = em_espera_de_rede
             if limite is None and self._em_uso and self._em_uso():
                 limite = time.monotonic() + self.INTERVALO_ATIVO
-            acordou = self._pedido.wait(timeout=None if limite is None
-                                        else max(0.0, limite - time.monotonic()))
+            acordou = self._pedido.wait(timeout=None if limite is None else max(0.0, limite - time.monotonic()))
             if self._parar.is_set():
                 break
             manual = False
@@ -109,5 +107,10 @@ class SyncWorker:
             try:
                 self._ao_terminar(resultado, manual)
             except Exception as err:
+                # O resultado sincronizado não chegou à tela: o suporte
+                # precisa saber (a thread do worker segue viva).
+                from services import diagnostico
+
+                diagnostico.erro(err, "mostrar o resultado da sincronização")
                 print(f"[SYNC] ao_terminar: {type(err).__name__}: {err}", flush=True)
         return None if espera is None else time.monotonic() + espera

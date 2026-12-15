@@ -16,6 +16,7 @@ O relatório responde, para cada via do mapa (tools/vias.py):
     FORA DO MAPA  teste que caiu sem via ligada, ou arquivo que caiu fora de um bloco
 Via pronta sem teste conta como falha do mapa: nada fica descoberto em silêncio.
 """
+
 import argparse
 import ast
 import os
@@ -26,12 +27,12 @@ import time
 from pathlib import Path
 
 APP = Path(__file__).resolve().parent.parent
-ROOT = APP.parent                       # AppFLY/
+ROOT = APP.parent  # AppFLY/
 sys.path.insert(0, str(APP))
 from tools.vias import A_CONSTRUIR, AREAS, VIAS  # noqa: E402
 
 TESTES = APP / "tests"
-MANUAIS = {"test_ui_live.py"}           # abrem o app para conferência visual
+MANUAIS = {"test_ui_live.py"}  # abrem o app para conferência visual
 SOB_DEMANDA = {"X01": "--build", "X02": "--servidor"}
 _LINHA_OK = re.compile(r"^\s+ok\s+(\S+)", re.M)
 _LINHA_FALHOU = re.compile(r"^\s+FALHOU\s+(\S+)", re.M)
@@ -56,6 +57,7 @@ def _ajustar(texto: str, largura: int) -> str:
 # Cobertura declarada em cada arquivo de teste
 # ------------------------------------------------------------
 
+
 def ler_cobertura() -> dict:
     """{via: [(arquivo, função)]}, lido do dicionário COBERTURA de cada
     teste (sem importar o arquivo: só o texto)."""
@@ -66,11 +68,12 @@ def ler_cobertura() -> dict:
         try:
             arvore = ast.parse(caminho.read_text(encoding="utf-8"))
         except SyntaxError as err:
-            raise SystemExit(f"{caminho.name} não compila: {err}")
+            raise SystemExit(f"{caminho.name} não compila: {err}") from None
         declarado = None
         for noh in arvore.body:
             if isinstance(noh, ast.Assign) and any(
-                    isinstance(alvo, ast.Name) and alvo.id == "COBERTURA" for alvo in noh.targets):
+                isinstance(alvo, ast.Name) and alvo.id == "COBERTURA" for alvo in noh.targets
+            ):
                 declarado = ast.literal_eval(noh.value)
         if not declarado:
             continue
@@ -86,15 +89,27 @@ def ler_cobertura() -> dict:
 # Execução dos testes
 # ------------------------------------------------------------
 
+
 def rodar_arquivo(caminho: Path, timeout: int) -> dict:
     """Roda um arquivo de teste e lê o resultado de cada bloco."""
-    env = {**os.environ, "PYTHONIOENCODING": "utf-8",
-           "TEMP": os.environ.get("TEMP", ""), "TMP": os.environ.get("TMP", "")}
+    env = {
+        **os.environ,
+        "PYTHONIOENCODING": "utf-8",
+        "TEMP": os.environ.get("TEMP", ""),
+        "TMP": os.environ.get("TMP", ""),
+    }
     inicio = time.monotonic()
     try:
-        processo = subprocess.run([sys.executable, str(caminho)], cwd=APP, env=env,
-                                  capture_output=True, text=True, encoding="utf-8",
-                                  errors="replace", timeout=timeout)
+        processo = subprocess.run(
+            [sys.executable, str(caminho)],
+            cwd=APP,
+            env=env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+        )
         saida, codigo = processo.stdout + processo.stderr, processo.returncode
     except subprocess.TimeoutExpired:
         return {"ok": set(), "falhou": {}, "arquivo_falhou": f"excedeu {timeout}s", "pulado": False}
@@ -108,8 +123,7 @@ def rodar_arquivo(caminho: Path, timeout: int) -> dict:
         # As linhas da queda vão até o bloco seguinte.
         linhas = []
         for linha in parte.splitlines()[1:]:
-            if (not linha.strip() or _LINHA_OK.match(linha)
-                    or linha.startswith(("RESULTADO", "PULADO"))):
+            if not linha.strip() or _LINHA_OK.match(linha) or linha.startswith(("RESULTADO", "PULADO")):
                 break
             linhas.append(linha.strip())
         falhou[nome.group(1)] = " | ".join(linhas)[:600]
@@ -119,9 +133,15 @@ def rodar_arquivo(caminho: Path, timeout: int) -> dict:
         # Caiu fora de um bloco (na preparação, por exemplo).
         cauda = [linha for linha in saida.splitlines() if linha.strip()][-4:]
         arquivo_falhou = " · ".join(cauda)[:600] or f"código de saída {codigo}"
-    return {"ok": ok, "falhou": falhou, "arquivo_falhou": arquivo_falhou,
-            "pulado": pulou, "saida": saida, "codigo": codigo,
-            "segundos": time.monotonic() - inicio}
+    return {
+        "ok": ok,
+        "falhou": falhou,
+        "arquivo_falhou": arquivo_falhou,
+        "pulado": pulou,
+        "saida": saida,
+        "codigo": codigo,
+        "segundos": time.monotonic() - inicio,
+    }
 
 
 def rodar_servidor() -> tuple:
@@ -137,33 +157,49 @@ def rodar_servidor() -> tuple:
     if not python.exists():
         return False, "ambiente do servidor não encontrado (.venv)"
     env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
-    testes = subprocess.run([str(python), "manage.py", "test"], cwd=servidor, env=env,
-                            capture_output=True, text=True, encoding="utf-8",
-                            errors="replace", timeout=900)
+    testes = subprocess.run(
+        [str(python), "manage.py", "test"],
+        cwd=servidor,
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=900,
+    )
     # O Django escreve o resultado da suíte na saída de erro, não na padrão.
-    saida = [linha.strip() for linha in (testes.stdout + testes.stderr).splitlines()
-             if linha.strip()]
+    saida = [linha.strip() for linha in (testes.stdout + testes.stderr).splitlines() if linha.strip()]
     if testes.returncode:
         return False, "manage.py test falhou: " + " ".join(saida[-3:])[:500]
     rodou = next((linha for linha in saida if linha.startswith("Ran ")), "suíte do servidor")
     # Roteiro por HTTP: servidor em banco temporário e porta livre.
     import socket
     import tempfile
+
     with socket.socket() as soquete:
         soquete.bind(("127.0.0.1", 0))
         porta = soquete.getsockname()[1]
     pasta = Path(tempfile.mkdtemp(prefix="appfly-roteiro-"))
-    env.update(DJANGO_ENV="development", SECRET_KEY="roteiro-do-testar-vias",
-               DATABASE_URL="sqlite:///" + (pasta / "db.sqlite3").as_posix(),
-               PYTHONUNBUFFERED="1")
-    subprocess.run([str(python), "manage.py", "migrate", "--noinput"], cwd=servidor, env=env,
-                   capture_output=True, timeout=180)
+    env.update(
+        DJANGO_ENV="development",
+        SECRET_KEY="roteiro-do-testar-vias",
+        DATABASE_URL="sqlite:///" + (pasta / "db.sqlite3").as_posix(),
+        PYTHONUNBUFFERED="1",
+    )
+    subprocess.run(
+        [str(python), "manage.py", "migrate", "--noinput"], cwd=servidor, env=env, capture_output=True, timeout=180
+    )
     log = (pasta / "servidor.log").open("w", encoding="utf-8")
     processo = subprocess.Popen(
         [str(python), "manage.py", "runserver", f"127.0.0.1:{porta}", "--noreload"],
-        cwd=servidor, env=env, stdout=log, stderr=subprocess.STDOUT)
+        cwd=servidor,
+        env=env,
+        stdout=log,
+        stderr=subprocess.STDOUT,
+    )
     try:
         import urllib.request
+
         for _ in range(80):
             try:
                 with urllib.request.urlopen(f"http://127.0.0.1:{porta}/api/v1/health/", timeout=2) as r:
@@ -173,11 +209,17 @@ def rodar_servidor() -> tuple:
                 time.sleep(0.25)
         else:
             return False, "servidor de teste não respondeu"
-        env.update(SMOKE_BASE_URL=f"http://127.0.0.1:{porta}",
-                   SMOKE_MAIL_LOG=str(pasta / "servidor.log"))
-        roteiro = subprocess.run([str(python), "smoke_test.py"], cwd=servidor, env=env,
-                                 capture_output=True, text=True, encoding="utf-8",
-                                 errors="replace", timeout=240)
+        env.update(SMOKE_BASE_URL=f"http://127.0.0.1:{porta}", SMOKE_MAIL_LOG=str(pasta / "servidor.log"))
+        roteiro = subprocess.run(
+            [str(python), "smoke_test.py"],
+            cwd=servidor,
+            env=env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=240,
+        )
     finally:
         if os.name == "nt":
             subprocess.run(["taskkill", "/PID", str(processo.pid), "/T", "/F"], capture_output=True)
@@ -204,9 +246,9 @@ def rodar_build() -> tuple:
     if servidor:
         comando += ["--servidor", servidor]
     try:
-        processo = subprocess.run(comando,
-                                  cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
-                                  errors="replace", timeout=3600)
+        processo = subprocess.run(
+            comando, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=3600
+        )
     except subprocess.TimeoutExpired:
         return False, "build excedeu 1 hora"
     if processo.returncode:
@@ -220,11 +262,14 @@ def rodar_build() -> tuple:
 # Relatório e documento
 # ------------------------------------------------------------
 
+
 def _falhas_dos_testes(ligacoes, resultados: dict) -> list:
     """As quedas entre os testes ligados à via."""
-    return [f"{arquivo}::{funcao} → {resultados[arquivo]['falhou'][funcao]}"
-            for arquivo, funcao in ligacoes
-            if arquivo in resultados and funcao in resultados[arquivo]["falhou"]]
+    return [
+        f"{arquivo}::{funcao} → {resultados[arquivo]['falhou'][funcao]}"
+        for arquivo, funcao in ligacoes
+        if arquivo in resultados and funcao in resultados[arquivo]["falhou"]
+    ]
 
 
 def situacao_de(via, cobertura: dict, resultados: dict) -> tuple:
@@ -264,15 +309,16 @@ def quedas_fora_do_mapa(cobertura: dict, resultados: dict) -> list:
     """Quedas que linha nenhuma do mapa mostra: teste que caiu sem estar ligado
     a via nenhuma, ou arquivo de teste que caiu fora de um bloco (na
     preparação, por exemplo)."""
-    ligados = {(arquivo, funcao) for ligacoes in cobertura.values()
-               for arquivo, funcao in ligacoes}
+    ligados = {(arquivo, funcao) for ligacoes in cobertura.values() for arquivo, funcao in ligacoes}
     fora = []
     for arquivo, resultado in resultados.items():
         if resultado.get("arquivo_falhou"):
             fora.append(f"{arquivo} caiu fora de um bloco: {resultado['arquivo_falhou']}")
-        fora += [f"{arquivo}::{funcao} (teste sem via no mapa) → {detalhe}"
-                 for funcao, detalhe in resultado["falhou"].items()
-                 if (arquivo, funcao) not in ligados]
+        fora += [
+            f"{arquivo}::{funcao} (teste sem via no mapa) → {detalhe}"
+            for funcao, detalhe in resultado["falhou"].items()
+            if (arquivo, funcao) not in ligados
+        ]
     return fora
 
 
@@ -310,8 +356,7 @@ def imprimir_relatorio(cobertura: dict, resultados: dict, sob_demanda: dict) -> 
         resumo += f" · FORA DO MAPA: {len(fora)}"
     print(f"RESUMO — {len(VIAS)} vias · {resumo}")
     if problemas:
-        print(f"ATENÇÃO: {problemas} via(s) ou queda(s) precisam de atenção "
-              f"(FALHOU, SEM TESTE ou fora do mapa).")
+        print(f"ATENÇÃO: {problemas} via(s) ou queda(s) precisam de atenção (FALHOU, SEM TESTE ou fora do mapa).")
     else:
         print("Tudo coberto: nenhuma via pronta falhou ou ficou sem teste.")
     return problemas == 0
@@ -376,8 +421,7 @@ def main() -> int:
 
     sob_demanda = {}
     # Um passo sob demanda que caia não pode derrubar o relatório das vias.
-    for codigo, pedido, rodar in (("X02", args.servidor, rodar_servidor),
-                                  ("X01", args.build, rodar_build)):
+    for codigo, pedido, rodar in (("X02", args.servidor, rodar_servidor), ("X01", args.build, rodar_build)):
         if not pedido:
             continue
         print(f"  {SOB_DEMANDA[codigo]} ({codigo}) …", flush=True)

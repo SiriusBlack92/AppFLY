@@ -24,8 +24,7 @@ DEV = "--dev" in sys.argv[1:]
 
 
 def _manifesto(build_flutter):
-    return os.path.join(build_flutter, "android", "app", "src", "main",
-                        "AndroidManifest.xml")
+    return os.path.join(build_flutter, "android", "app", "src", "main", "AndroidManifest.xml")
 
 
 def _ler(build_flutter):
@@ -48,16 +47,17 @@ def _fragment_activity(build_flutter):
             if nome != "MainActivity.kt":
                 continue
             caminho = os.path.join(raiz, nome)
-            with open(caminho, "r", encoding="utf-8") as f:
+            with open(caminho, encoding="utf-8") as f:
                 texto = f.read()
             if "FlutterFragmentActivity" in texto:
                 continue
             novo = texto.replace(
                 "import io.flutter.embedding.FlutterActivity",
-                "import io.flutter.embedding.FlutterActivity\n"
-                "import io.flutter.embedding.FlutterFragmentActivity")
-            novo = novo.replace("class MainActivity : FlutterActivity()",
-                                "class MainActivity : FlutterFragmentActivity()")
+                "import io.flutter.embedding.FlutterActivity\nimport io.flutter.embedding.FlutterFragmentActivity",
+            )
+            novo = novo.replace(
+                "class MainActivity : FlutterActivity()", "class MainActivity : FlutterFragmentActivity()"
+            )
             if novo != texto:
                 with open(caminho, "w", encoding="utf-8") as f:
                     f.write(novo)
@@ -74,17 +74,18 @@ def _definir_atributo(manifest: str, atributo: str, valor: str) -> str:
 
 
 def _disable_backup(build_flutter):
-    _gravar(build_flutter, _definir_atributo(_ler(build_flutter),
-                                             "android:allowBackup", "false"))
+    _gravar(build_flutter, _definir_atributo(_ler(build_flutter), "android:allowBackup", "false"))
     print("[PATCH+] allowBackup=false")
 
 
 def _http_simples(build_flutter, permitir: bool):
     valor = "true" if permitir else "false"
-    _gravar(build_flutter, _definir_atributo(
-        _ler(build_flutter), "android:usesCleartextTraffic", valor))
-    motivo = ("build de validação: fala com o servidor de desenvolvimento pela rede"
-              if permitir else "build de loja: só https")
+    _gravar(build_flutter, _definir_atributo(_ler(build_flutter), "android:usesCleartextTraffic", valor))
+    motivo = (
+        "build de validação: fala com o servidor de desenvolvimento pela rede"
+        if permitir
+        else "build de loja: só https"
+    )
     print(f"[PATCH+] usesCleartextTraffic={valor} ({motivo})")
 
 

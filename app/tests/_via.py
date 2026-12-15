@@ -26,8 +26,7 @@ from tools.vias import VIAS  # noqa: E402
 class FalhaNaVia(AssertionError):
     """Caiu numa etapa de uma via: diz a via, a etapa, o esperado e o obtido."""
 
-    def __init__(self, codigo: str, etapa: str, motivo: str, esperado: str = "",
-                 obtido: str = "", feitas=()):
+    def __init__(self, codigo: str, etapa: str, motivo: str, esperado: str = "", obtido: str = "", feitas=()):
         via = VIAS.get(codigo)
         self.via = codigo
         self.nome_via = via.nome if via else "?"
@@ -66,8 +65,7 @@ class Via:
         except FalhaNaVia:
             raise
         except Exception as err:
-            raise FalhaNaVia(self.codigo, nome, f"{type(err).__name__}: {err}",
-                             feitas=self.etapas_feitas) from err
+            raise FalhaNaVia(self.codigo, nome, f"{type(err).__name__}: {err}", feitas=self.etapas_feitas) from err
         self.etapas_feitas.append(nome)
 
     def confere(self, condicao, esperado: str, obtido="") -> None:
@@ -75,17 +73,18 @@ class Via:
         if self.contador is not None:
             self.contador["n"] += 1
         if not condicao:
-            raise FalhaNaVia(self.codigo, self.etapa_atual or "—", "", esperado, obtido,
-                             feitas=self.etapas_feitas)
+            raise FalhaNaVia(self.codigo, self.etapa_atual or "—", "", esperado, obtido, feitas=self.etapas_feitas)
 
     def ate(self, condicao, descricao: str, limite=6.0) -> bool:
         """Espera a etapa acontecer (o app responde em outra thread)."""
         import time
+
         fim = time.monotonic() + limite
         while time.monotonic() < fim:
             if condicao():
                 self.confere(True, descricao)
                 return True
             time.sleep(0.01)
-        raise FalhaNaVia(self.codigo, self.etapa_atual or "—", descricao,
-                         "acontecer dentro do tempo", feitas=self.etapas_feitas)
+        raise FalhaNaVia(
+            self.codigo, self.etapa_atual or "—", descricao, "acontecer dentro do tempo", feitas=self.etapas_feitas
+        )

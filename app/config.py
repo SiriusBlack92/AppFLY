@@ -22,28 +22,36 @@ APP_VERSION = "0.1.0"
 # PALETA DE CORES SPECTRUM (Identidade Visual do Sistema Web)
 # ============================================================
 # Cores de Marca (Spectrum)
-COLOR_VIOLET         = "#7C3AED"   # Violeta Principal
-COLOR_BLUE           = "#2563EB"   # Azul Royal
-COLOR_INDIGO         = "#4F46E5"   # Índigo
-COLOR_TEAL           = "#14B8A6"   # Teal / Sucesso
+COLOR_VIOLET = "#7C3AED"  # Violeta Principal
+COLOR_BLUE = "#2563EB"  # Azul Royal
 
 # Superfícies e Fundo
-COLOR_SURFACE        = "#1F2937"   # Grafite Escuro (Sidebar/Header)
-COLOR_SURFACE_LIGHT  = "#374151"   # Grafite Médio
-COLOR_BG             = "#F3F4F6"   # Fundo da Página (Cinza Claro Canvas)
-COLOR_WHITE          = "#FFFFFF"   # Fundo de Cards
+COLOR_SURFACE = "#1F2937"  # Grafite Escuro (Sidebar/Header)
+COLOR_SURFACE_LIGHT = "#374151"  # Grafite Médio
+COLOR_BG = "#F3F4F6"  # Fundo da Página (Cinza Claro Canvas)
+COLOR_WHITE = "#FFFFFF"  # Fundo de Cards
 
 # Textos
-COLOR_TEXT           = "#111827"   # Texto Principal
-COLOR_TEXT_SOFT      = "#374151"   # Texto Secundário
-COLOR_TEXT_LIGHT     = "#6B7280"   # Muted / Legendas
+COLOR_TEXT = "#111827"  # Texto Principal
+COLOR_TEXT_SOFT = "#374151"  # Texto Secundário
+COLOR_TEXT_LIGHT = "#6B7280"  # Muted / Legendas
+COLOR_TEXT_ON_DARK = "#F3F4F6"  # Texto claro sobre superfícies escuras (cabeçalho, modais)
 
 # Cores Principais de Ação
-COLOR_PRIMARY        = "#6366F1"   # Roxo/Índigo Spectrum
-COLOR_PRIMARY_DARK   = "#4F46E5"
-COLOR_SUCCESS        = "#10B981"   # Verde Esmeralda
-COLOR_WARNING        = "#F59E0B"   # Amarelo Amber
-COLOR_ERROR          = "#EF4444"   # Vermelho Coral
+COLOR_PRIMARY = "#6366F1"  # Roxo/Índigo Spectrum
+COLOR_SUCCESS = "#10B981"  # Verde Esmeralda
+COLOR_WARNING = "#F59E0B"  # Amarelo Amber
+COLOR_ERROR = "#EF4444"  # Vermelho Coral
+
+# Gradiente da marca (botão primário, avatar, desbloqueio): violeta → azul,
+# sempre na mesma diagonal. Uma definição só, para a identidade não divergir.
+COLOR_GRADIENT = [COLOR_VIOLET, COLOR_BLUE]
+
+# Cores dos avisos (SnackBar): verde/vermelho Material, mais sóbrios que o
+# esmeralda/coral da paleta. É a aparência que o criador já reconhece como
+# "deu certo"/"deu errado" — mudar aqui muda o app inteiro de uma vez.
+COLOR_SNACK_SUCCESS = "#43A047"
+COLOR_SNACK_ERROR = "#E53935"
 
 # ------------------------------------------------------------
 # Rótulos do domínio (plantel)
@@ -56,7 +64,7 @@ SEXO_ROTULOS = {
 
 # Azul para macho e rosa para fêmea: leitura imediata na lista e na árvore.
 SEXO_CORES = {
-    "M": "#2563EB",
+    "M": COLOR_BLUE,
     "F": "#DB2777",
     "": "#9CA3AF",
 }

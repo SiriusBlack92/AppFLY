@@ -8,19 +8,26 @@
 import threading
 
 import flet as ft
-
-from components.loading import snack_error
-from config import (COLOR_BG, COLOR_SURFACE, COLOR_TEXT,
-                    COLOR_TEXT_LIGHT, COLOR_VIOLET, COLOR_WHITE)
-from services import domain, diagnostico, session_scope, ui
+from config import (
+    COLOR_BG,
+    COLOR_GRADIENT,
+    COLOR_SURFACE,
+    COLOR_TEXT,
+    COLOR_TEXT_LIGHT,
+    COLOR_VIOLET,
+    COLOR_WARNING,
+    COLOR_WHITE,
+)
+from services import diagnostico, domain, session_scope, ui
 from services.api_client import APIError
 from services.plantel_store import AcaoInvalida
+
+from components.loading import snack_error
 
 LARGURA_CARTAO = 340
 
 
-def campo(label: str, icone=None, dica: str = "", senha: bool = False,
-          inicial: str = "", **extra) -> ft.TextField:
+def campo(label: str, icone=None, dica: str = "", senha: bool = False, inicial: str = "", **extra) -> ft.TextField:
     """TextField no padrão do app. `extra` segue para o TextField."""
     base = dict(
         label=label,
@@ -42,9 +49,14 @@ def campo(label: str, icone=None, dica: str = "", senha: bool = False,
 
 def campo_codigo(inicial: str = "") -> ft.TextField:
     return campo(
-        "Código de 6 dígitos", icone=ft.Icons.MAIL_OUTLINED, inicial=inicial,
-        keyboard_type=ft.KeyboardType.NUMBER, autocorrect=False, max_length=6,
-        text_size=18, text_align=ft.TextAlign.CENTER,
+        "Código de 6 dígitos",
+        icone=ft.Icons.MAIL_OUTLINED,
+        inicial=inicial,
+        keyboard_type=ft.KeyboardType.NUMBER,
+        autocorrect=False,
+        max_length=6,
+        text_size=18,
+        text_align=ft.TextAlign.CENTER,
         input_filter=ft.InputFilter(allow=True, regex_string=r"[0-9]"),
     )
 
@@ -54,17 +66,15 @@ class BotaoPrimario:
 
     def __init__(self, texto: str, ao_clicar):
         self._texto_base = texto
-        self._texto = ft.Text(texto, color=COLOR_WHITE, size=15,
-                              weight=ft.FontWeight.BOLD)
-        self._anel = ft.ProgressRing(visible=False, color=COLOR_WHITE, width=20,
-                                     height=20, stroke_width=3)
+        self._texto = ft.Text(texto, color=COLOR_WHITE, size=15, weight=ft.FontWeight.BOLD)
+        self._anel = ft.ProgressRing(visible=False, color=COLOR_WHITE, width=20, height=20, stroke_width=3)
         self.controle = ft.Container(
             height=50,
             border_radius=ft.border_radius.all(14),
             gradient=ft.LinearGradient(
                 begin=ft.alignment.top_left,
                 end=ft.alignment.bottom_right,
-                colors=["#7C3AED", "#2563EB"],
+                colors=COLOR_GRADIENT,
             ),
             ink=True,
             on_click=ao_clicar,
@@ -131,12 +141,11 @@ def _nome_da_acao(botao, acao) -> str:
         return atual or "ação"
     for prefixo in ("handle_", "on_"):
         if nome.startswith(prefixo):
-            nome = nome[len(prefixo):]
+            nome = nome[len(prefixo) :]
     return nome.replace("_", " ") or "ação"
 
 
-def rodar_acao(page: ft.Page, botao: BotaoPrimario, acao, campos: dict = None,
-               ao_sucesso=None, ao_erro=None):
+def rodar_acao(page: ft.Page, botao: BotaoPrimario, acao, campos: dict = None, ao_sucesso=None, ao_erro=None):
     """Executa acao() numa thread e devolve o resultado à tela.
 
     APIError de validação marca os TextFields (por nome do campo do
@@ -182,7 +191,7 @@ def rodar_acao(page: ft.Page, botao: BotaoPrimario, acao, campos: dict = None,
                 ui.post(page, _fim, APIError(str(err)))
                 return
             except session_scope.SessionChanged:
-                return   # a conta mudou no meio: a tela antiga não mostra nada
+                return  # a conta mudou no meio: a tela antiga não mostra nada
             except Exception as err:
                 diagnostico.erro(err, "ação")
                 print(f"[ACAO] {type(err).__name__}: {err}", flush=True)
@@ -211,37 +220,52 @@ def titulo_cartao(texto: str, subtitulo: str = "") -> list:
     return itens
 
 
-def aviso(texto: str, cor: str = "#B45309", fundo: str = "#FEF3C7",
-          borda: str = "#F59E0B", icone=ft.Icons.INFO_OUTLINE) -> ft.Container:
+def aviso(
+    texto: str, cor: str = "#B45309", fundo: str = "#FEF3C7", borda: str = COLOR_WARNING, icone=ft.Icons.INFO_OUTLINE
+) -> ft.Container:
     return ft.Container(
         bgcolor=fundo,
         border=ft.border.all(1, borda),
         border_radius=ft.border_radius.all(12),
         padding=ft.padding.symmetric(horizontal=14, vertical=10),
-        content=ft.Row([
-            ft.Icon(icone, size=18, color=cor),
-            ft.Text(texto, size=12.5, color=cor, expand=True),
-        ], spacing=10, vertical_alignment=ft.CrossAxisAlignment.START),
+        content=ft.Row(
+            [
+                ft.Icon(icone, size=18, color=cor),
+                ft.Text(texto, size=12.5, color=cor, expand=True),
+            ],
+            spacing=10,
+            vertical_alignment=ft.CrossAxisAlignment.START,
+        ),
     )
 
 
-def tela_fluxo(page: ft.Page, titulo: str, subtitulo: str, *conteudo,
-               on_voltar=None, largura: int = LARGURA_CARTAO) -> ft.Container:
+def tela_fluxo(
+    page: ft.Page, titulo: str, subtitulo: str, *conteudo, on_voltar=None, largura: int = LARGURA_CARTAO
+) -> ft.Container:
     """Molde das telas de conta: fundo grafite, seta de voltar e um cartão
     branco centralizado, que rola quando o teclado abre."""
-    itens_topo = [ft.Text(titulo, size=18, weight=ft.FontWeight.BOLD,
-                          color=COLOR_WHITE, max_lines=1,
-                          overflow=ft.TextOverflow.ELLIPSIS)]
+    itens_topo = [
+        ft.Text(
+            titulo,
+            size=18,
+            weight=ft.FontWeight.BOLD,
+            color=COLOR_WHITE,
+            max_lines=1,
+            overflow=ft.TextOverflow.ELLIPSIS,
+        )
+    ]
     if subtitulo:
-        itens_topo.append(ft.Text(subtitulo, size=12, color="#9CA3AF", max_lines=1,
-                                  overflow=ft.TextOverflow.ELLIPSIS))
+        itens_topo.append(ft.Text(subtitulo, size=12, color="#9CA3AF", max_lines=1, overflow=ft.TextOverflow.ELLIPSIS))
     topo = ft.Container(
         bgcolor=COLOR_SURFACE,
         padding=ft.padding.only(left=8, right=20, top=36, bottom=8),
         content=ft.Row(
             controls=[
                 ft.Container(
-                    width=40, height=40, border_radius=12, ink=True,
+                    width=40,
+                    height=40,
+                    border_radius=12,
+                    ink=True,
                     on_click=lambda e: on_voltar() if on_voltar else None,
                     content=ft.Icon(ft.Icons.ARROW_BACK, color=COLOR_WHITE, size=22),
                     alignment=ft.alignment.center,
@@ -274,14 +298,14 @@ def tela_fluxo(page: ft.Page, titulo: str, subtitulo: str, *conteudo,
 
 
 def link(texto: str, ao_clicar) -> ft.TextButton:
-    return ft.TextButton(texto, style=ft.ButtonStyle(color=COLOR_VIOLET),
-                         on_click=lambda e: ao_clicar())
+    return ft.TextButton(texto, style=ft.ButtonStyle(color=COLOR_VIOLET), on_click=lambda e: ao_clicar())
 
 
-def confirmar_acao(page: ft.Page, titulo: str, texto: str, acoes) -> None:
+def confirmar_acao(page: ft.Page, titulo: str, texto: str, acoes, conteudo=None) -> None:
     """Diálogo escuro de confirmação. acoes: [(rótulo, cor, callback)]; o
-    callback None só fecha. A resposta do criador fica no diagnóstico se
-    algo cair logo em seguida."""
+    callback None só fecha. `conteudo`, quando dado, entra abaixo do texto
+    (o diálogo de excluir a conta usa, para pedir a senha). A resposta do
+    criador fica no diagnóstico se algo cair logo em seguida."""
     holder = {}
 
     def _fechar():
@@ -294,16 +318,53 @@ def confirmar_acao(page: ft.Page, titulo: str, texto: str, acoes) -> None:
             if callback:
                 with diagnostico.fazendo(rotulo):
                     callback()
+
         return ft.TextButton(rotulo, style=ft.ButtonStyle(color=cor), on_click=_run)
 
+    corpo = [ft.Text(texto, size=13.5, color="#E5E7EB")]
+    if conteudo is not None:
+        corpo.append(conteudo)
     dlg = ft.AlertDialog(
-        modal=True, bgcolor="#1F2937",
+        modal=True,
+        bgcolor=COLOR_SURFACE,
         title=ft.Text(titulo, color=COLOR_WHITE, weight=ft.FontWeight.BOLD),
-        content=ft.Text(texto, size=13.5, color="#E5E7EB"),
+        content=ft.Column(corpo, spacing=14, tight=True),
         actions=[_botao(*acao) for acao in acoes],
     )
     holder["dlg"] = dlg
     page.open(dlg)
+
+
+def botao_contorno(texto: str, icone, ao_tocar, largura: int = None) -> ft.Container:
+    """Botão de contorno violeta, ao lado do BotaoPrimario (o "Ver
+    genealogia" da ficha da ave e o "Registrar filhotes" do acasalamento).
+    Sem `largura`, ele enche o contêiner que o recebe."""
+    return ft.Container(
+        width=largura,
+        height=46,
+        border_radius=ft.border_radius.all(14),
+        bgcolor=COLOR_WHITE,
+        border=ft.border.all(1.2, COLOR_VIOLET),
+        ink=True,
+        on_click=ao_tocar,
+        content=ft.Row(
+            [
+                ft.Icon(icone, size=19, color=COLOR_VIOLET),
+                ft.Text(texto, size=14, weight=ft.FontWeight.W_700, color=COLOR_VIOLET),
+            ],
+            alignment=ft.MainAxisAlignment.CENTER,
+            spacing=8,
+        ),
+    )
+
+
+def leitura_falhou(erro: Exception, origem: str) -> None:
+    """A leitura do plantel falhou (sessão trocada no meio, cofre fechado,
+    arquivo ilegível): a tela segue com o que conseguiu mostrar, mas o
+    motivo fica no Diagnóstico — hoje o criador vê a tela vazia sem saber
+    por quê. Troca de conta não é erro a registrar (o `erro()` pula)."""
+    diagnostico.erro(erro, origem)
+    print(f"[PLANEL] leitura ({origem}): {type(erro).__name__}: {erro}", flush=True)
 
 
 def acompanhar(page: ft.Page, controle, ao_mudar):
@@ -322,8 +383,7 @@ def secao_titulo(texto: str, acao=None) -> ft.Row:
     """Título de seção sobre o fundo claro, com ação à direita (opcional)."""
     return ft.Row(
         controls=[
-            ft.Text(texto, size=14.5, weight=ft.FontWeight.BOLD, color=COLOR_TEXT,
-                    expand=True),
+            ft.Text(texto, size=14.5, weight=ft.FontWeight.BOLD, color=COLOR_TEXT, expand=True),
             *([link(*acao)] if acao else []),
         ],
         spacing=8,
@@ -337,10 +397,10 @@ def vazio(icone, titulo: str, texto: str = "") -> ft.Column:
         spacing=8,
         controls=[
             ft.Icon(icone, size=64, color="#CBD5E1"),
-            ft.Text(titulo, size=15, weight=ft.FontWeight.W_500, color=COLOR_TEXT_LIGHT,
-                    text_align=ft.TextAlign.CENTER),
-            *([ft.Text(texto, size=12.5, color="#9CA3AF", text_align=ft.TextAlign.CENTER)]
-              if texto else []),
+            ft.Text(
+                titulo, size=15, weight=ft.FontWeight.W_500, color=COLOR_TEXT_LIGHT, text_align=ft.TextAlign.CENTER
+            ),
+            *([ft.Text(texto, size=12.5, color="#9CA3AF", text_align=ft.TextAlign.CENTER)] if texto else []),
         ],
     )
 
@@ -348,22 +408,29 @@ def vazio(icone, titulo: str, texto: str = "") -> ft.Column:
 def linha_dado(rotulo: str, valor, ao_tocar=None) -> ft.Control:
     """Linha 'rótulo: valor' dos cartões de detalhe. Com ao_tocar vira um
     item tocável com seta (pai, mãe, filho, acasalamento)."""
-    texto = ft.Text(str(valor) if valor not in (None, "") else "—", size=13.5,
-                    color=COLOR_TEXT if valor not in (None, "") else "#9CA3AF",
-                    expand=True, max_lines=2, overflow=ft.TextOverflow.ELLIPSIS)
+    texto = ft.Text(
+        str(valor) if valor not in (None, "") else "—",
+        size=13.5,
+        color=COLOR_TEXT if valor not in (None, "") else "#9CA3AF",
+        expand=True,
+        max_lines=2,
+        overflow=ft.TextOverflow.ELLIPSIS,
+    )
     corpo = ft.Row(
         controls=[
-            ft.Container(width=96, content=ft.Text(rotulo, size=12.5,
-                                                   color=COLOR_TEXT_LIGHT)),
+            ft.Container(width=96, content=ft.Text(rotulo, size=12.5, color=COLOR_TEXT_LIGHT)),
             texto,
-            *([ft.Icon(ft.Icons.CHEVRON_RIGHT, size=18, color="#9CA3AF")]
-              if ao_tocar else []),
+            *([ft.Icon(ft.Icons.CHEVRON_RIGHT, size=18, color="#9CA3AF")] if ao_tocar else []),
         ],
         spacing=8,
         vertical_alignment=ft.CrossAxisAlignment.START,
     )
     if not ao_tocar:
         return ft.Container(padding=ft.padding.symmetric(vertical=5), content=corpo)
-    return ft.Container(ink=True, border_radius=10, on_click=lambda e: ao_tocar(),
-                        padding=ft.padding.symmetric(vertical=5, horizontal=4),
-                        content=corpo)
+    return ft.Container(
+        ink=True,
+        border_radius=10,
+        on_click=lambda e: ao_tocar(),
+        padding=ft.padding.symmetric(vertical=5, horizontal=4),
+        content=corpo,
+    )

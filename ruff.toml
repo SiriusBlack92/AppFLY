@@ -1,0 +1,16 @@
+# Verificação e formatação do código Python do aplicativo (app/).
+#
+# Na raiz do repositório:
+#   ruff check app         problemas: import sem uso, variável não usada, erro provável
+#   ruff check --fix app   corrige o que dá para corrigir sozinho
+#   ruff format app        formata
+#
+# Instalação: pip install -r requirements-dev.txt
+# (O pyproject.toml dentro de app/ é o do build do Flet; esta é a configuração
+# do analisador, que vale para o repositório inteiro.)
+line-length = 120
+target-version = "py312"
+extend-exclude = [".venv", "app/data", "app/build", "app/.test-output", ".test-output", "prova_cliente"]
+
+[lint]
+select = ["E", "W", "F", "I", "B", "UP"]

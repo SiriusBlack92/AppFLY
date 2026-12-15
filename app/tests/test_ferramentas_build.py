@@ -16,7 +16,6 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import _isolated  # noqa: F401 — área de testes e rede bloqueada
-
 import _suitec
 from _via import Via
 
@@ -69,6 +68,7 @@ def manifesto_apos_o_patch(*argumentos) -> str:
     try:
         sys.argv = argv_do_patch
         import patch_app
+
         ferramenta = importlib.reload(patch_app)
         ferramenta.main()
         ferramenta.main()
@@ -82,18 +82,26 @@ def test_endereco_do_servidor():
     via = Via("X01", _contagem)
     base = build_release._base_do_servidor
     with via.etapa("Só o IP vira http://IP:8000"):
-        via.confere(base("192.168.15.8") == "http://192.168.15.8:8000", "IP sem porta",
-                    obtido=base("192.168.15.8"))
-        via.confere(base(" 192.168.15.8:8080/ ") == "http://192.168.15.8:8080",
-                    "IP e porta, com espaços e barra sobrando", obtido=base(" 192.168.15.8:8080/ "))
+        via.confere(base("192.168.15.8") == "http://192.168.15.8:8000", "IP sem porta", obtido=base("192.168.15.8"))
+        via.confere(
+            base(" 192.168.15.8:8080/ ") == "http://192.168.15.8:8080",
+            "IP e porta, com espaços e barra sobrando",
+            obtido=base(" 192.168.15.8:8080/ "),
+        )
         via.confere(base("localhost") == "http://localhost:8000", "nome de máquina")
-        via.confere(base("http://127.0.0.1:8000") == build_release.SERVIDOR_PADRAO,
-                    "sem --servidor é este computador")
-        via.confere(base("https://appfly.com.br") == "https://appfly.com.br:8000",
-                    "https também é aceito")
+        via.confere(base("http://127.0.0.1:8000") == build_release.SERVIDOR_PADRAO, "sem --servidor é este computador")
+        via.confere(base("https://appfly.com.br") == "https://appfly.com.br:8000", "https também é aceito")
     with via.etapa("O que não é um endereço base é recusado"):
-        for errado in ("ftp://x", "http://x:8000/api", "http://", "http://x:abc",
-                       "meu servidor", "http://x?a=1", "", "http://x:0"):
+        for errado in (
+            "ftp://x",
+            "http://x:8000/api",
+            "http://",
+            "http://x:abc",
+            "meu servidor",
+            "http://x?a=1",
+            "",
+            "http://x:0",
+        ):
             try:
                 base(errado)
             except ValueError:
@@ -110,12 +118,16 @@ def test_enderecos_do_apk_de_teste():
         with via.etapa("Os três endereços apontam para o servidor da rede"):
             build_release._endpoints_desenvolvimento(area, "http://192.168.15.8:8000")
             texto = (area / "config.py").read_text(encoding="utf-8")
-            for nome, caminho in (("API_BASE_URL", "/api/v1"),
-                                  ("PRIVACY_URL", "/privacidade"),
-                                  ("ACCOUNT_DELETION_URL", "/excluir-conta")):
-                via.confere(f'{nome} = "http://192.168.15.8:8000{caminho}"' in texto,
-                            f"{nome} trocado", obtido=[l for l in texto.splitlines()
-                                                        if l.startswith(nome)])
+            for nome, caminho in (
+                ("API_BASE_URL", "/api/v1"),
+                ("PRIVACY_URL", "/privacidade"),
+                ("ACCOUNT_DELETION_URL", "/excluir-conta"),
+            ):
+                via.confere(
+                    f'{nome} = "http://192.168.15.8:8000{caminho}"' in texto,
+                    f"{nome} trocado",
+                    obtido=[linha for linha in texto.splitlines() if linha.startswith(nome)],
+                )
         with via.etapa("Continua sendo um build de teste"):
             via.confere("EM_PRODUCAO = False" in texto, "não foi marcado como produção")
     finally:
@@ -126,34 +138,44 @@ def test_manifesto_do_apk_de_teste():
     via = Via("X01", _contagem)
     manifesto = manifesto_apos_o_patch("--dev")
     with via.etapa("http:// simples permitido, uma vez só"):
-        via.confere(manifesto.count("android:usesCleartextTraffic=") == 1
-                    and 'android:usesCleartextTraffic="true"' in manifesto,
-                    "o APK de teste fala com o servidor de desenvolvimento pela rede",
-                    obtido=[l.strip() for l in manifesto.splitlines() if "usesCleartext" in l])
+        via.confere(
+            manifesto.count("android:usesCleartextTraffic=") == 1
+            and 'android:usesCleartextTraffic="true"' in manifesto,
+            "o APK de teste fala com o servidor de desenvolvimento pela rede",
+            obtido=[linha.strip() for linha in manifesto.splitlines() if "usesCleartext" in linha],
+        )
     with via.etapa("Backup dos dados proibido"):
-        via.confere(manifesto.count("android:allowBackup=") == 1
-                    and 'android:allowBackup="false"' in manifesto, "allowBackup=false")
+        via.confere(
+            manifesto.count("android:allowBackup=") == 1 and 'android:allowBackup="false"' in manifesto,
+            "allowBackup=false",
+        )
     with via.etapa("Android TV sai por inteiro"):
-        via.confere("leanback" not in manifesto.lower(),
-                    "nem o recurso nem a categoria do ícone da TV",
-                    obtido=[l.strip() for l in manifesto.splitlines() if "LEANBACK" in l.upper()])
+        via.confere(
+            "leanback" not in manifesto.lower(),
+            "nem o recurso nem a categoria do ícone da TV",
+            obtido=[linha.strip() for linha in manifesto.splitlines() if "LEANBACK" in linha.upper()],
+        )
     with via.etapa("O ícone continua na tela inicial do celular"):
-        via.confere('android.intent.action.MAIN' in manifesto
-                    and 'android.intent.category.LAUNCHER' in manifesto,
-                    "MAIN e LAUNCHER continuam no manifesto")
+        via.confere(
+            "android.intent.action.MAIN" in manifesto and "android.intent.category.LAUNCHER" in manifesto,
+            "MAIN e LAUNCHER continuam no manifesto",
+        )
 
 
 def test_manifesto_do_build_de_loja():
     via = Via("X01", _contagem)
     manifesto = manifesto_apos_o_patch()
     with via.etapa("http:// simples proibido: a loja só fala https"):
-        via.confere(manifesto.count("android:usesCleartextTraffic=") == 1
-                    and 'android:usesCleartextTraffic="false"' in manifesto,
-                    "usesCleartextTraffic=false",
-                    obtido=[l.strip() for l in manifesto.splitlines() if "usesCleartext" in l])
+        via.confere(
+            manifesto.count("android:usesCleartextTraffic=") == 1
+            and 'android:usesCleartextTraffic="false"' in manifesto,
+            "usesCleartextTraffic=false",
+            obtido=[linha.strip() for linha in manifesto.splitlines() if "usesCleartext" in linha],
+        )
     with via.etapa("Android TV e backup: as mesmas regras do APK de teste"):
-        via.confere("leanback" not in manifesto.lower() and 'android:allowBackup="false"' in manifesto,
-                    "sem TV e sem backup")
+        via.confere(
+            "leanback" not in manifesto.lower() and 'android:allowBackup="false"' in manifesto, "sem TV e sem backup"
+        )
 
 
 def main():

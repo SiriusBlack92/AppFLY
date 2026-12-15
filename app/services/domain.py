@@ -11,7 +11,7 @@
 # ============================================================
 import re
 import unicodedata
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 from config import SAIDA_ROTULOS, SEXO_ROTULOS
 
@@ -21,9 +21,12 @@ SEXOS = ("", "M", "F")
 ENTRADA_TIPOS = ("", "COMPRA", "NASCIMENTO", "DOACAO", "TROCA")
 SAIDA_TIPOS = ("", "VENDA", "OBITO", "DOACAO", "TROCA")
 
+# Como cada entidade do plantel aparece nos títulos das listas do menu
+# Conta (alterações substituídas e registros não aceitos).
+ROTULO_ENTIDADE = {"bird": "Ave", "mating": "Acasalamento", "prefs": "Preferências do criador"}
+
 # Na ordem da ficha de anotações da planilha.
-DATAS_ACASALAMENTO = ("data_juntou", "data_postura", "data_choca",
-                      "data_nascimento", "data_separacao")
+DATAS_ACASALAMENTO = ("data_juntou", "data_postura", "data_choca", "data_nascimento", "data_separacao")
 ROTULO_DATA_ACASALAMENTO = {
     "data_juntou": "Data em que juntou",
     "data_postura": "Início da postura",
@@ -34,26 +37,56 @@ ROTULO_DATA_ACASALAMENTO = {
 
 # Campos de cada entidade, com o valor padrão ao criar um registro novo.
 CAMPOS_AVE = {
-    "anilha": "", "ano": None, "nome": "", "sexo": "", "cor": "",
-    "data_nascimento": "", "pai_id": "", "mae_id": "", "ativa": True,
-    "entrada_tipo": "", "entrada_data": "", "origem": "",
-    "saida_tipo": "", "saida_data": "", "mating_id": "", "observacoes": "",
+    "anilha": "",
+    "ano": None,
+    "nome": "",
+    "sexo": "",
+    "cor": "",
+    "data_nascimento": "",
+    "pai_id": "",
+    "mae_id": "",
+    "ativa": True,
+    "entrada_tipo": "",
+    "entrada_data": "",
+    "origem": "",
+    "saida_tipo": "",
+    "saida_data": "",
+    "mating_id": "",
+    "observacoes": "",
 }
 CAMPOS_ACASALAMENTO = {
-    "gaiola": "", "macho_id": "", "femea_id": "",
-    "data_juntou": "", "data_postura": "", "data_choca": "",
-    "num_ovos": 0, "data_nascimento": "", "num_filhotes": 0,
-    "data_separacao": "", "observacoes": "",
+    "gaiola": "",
+    "macho_id": "",
+    "femea_id": "",
+    "data_juntou": "",
+    "data_postura": "",
+    "data_choca": "",
+    "num_ovos": 0,
+    "data_nascimento": "",
+    "num_filhotes": 0,
+    "data_separacao": "",
+    "observacoes": "",
 }
 CAMPOS_PREFS = {
-    "nome_criador": "", "nome_canaril": "", "clube": "",
-    "sigla_anilha": "", "numero_criador": "",
+    "nome_criador": "",
+    "nome_canaril": "",
+    "clube": "",
+    "sigla_anilha": "",
+    "numero_criador": "",
 }
 
 _LIMITES = {
-    "anilha": 60, "nome": 120, "cor": 60, "origem": 120, "observacoes": 4000,
-    "gaiola": 40, "nome_criador": 120, "nome_canaril": 120, "clube": 120,
-    "sigla_anilha": 12, "numero_criador": 12,
+    "anilha": 60,
+    "nome": 120,
+    "cor": 60,
+    "origem": 120,
+    "observacoes": 4000,
+    "gaiola": 40,
+    "nome_criador": 120,
+    "nome_canaril": 120,
+    "clube": 120,
+    "sigla_anilha": 12,
+    "numero_criador": 12,
 }
 
 
@@ -68,6 +101,7 @@ class ValidationError(Exception):
 # ------------------------------------------------------------
 # Normalização
 # ------------------------------------------------------------
+
 
 def _texto(valor, campo, erros, obrigatorio=False) -> str:
     texto = re.sub(r"\s+", " ", str(valor or "")).strip()
@@ -111,13 +145,11 @@ def _escolha(valor, opcoes, campo, erros) -> str:
 
 
 def nova_ave() -> dict:
-    return {"entity": "bird", "id": "", "updated_at": "", "deleted": False,
-            **CAMPOS_AVE}
+    return {"entity": "bird", "id": "", "updated_at": "", "deleted": False, **CAMPOS_AVE}
 
 
 def novo_acasalamento() -> dict:
-    return {"entity": "mating", "id": "", "updated_at": "", "deleted": False,
-            **CAMPOS_ACASALAMENTO}
+    return {"entity": "mating", "id": "", "updated_at": "", "deleted": False, **CAMPOS_ACASALAMENTO}
 
 
 def normalizar_ave(dados: dict, erros: dict) -> dict:
@@ -143,7 +175,7 @@ def normalizar_ave(dados: dict, erros: dict) -> dict:
     saida["origem"] = _texto(dados.get("origem"), "origem", erros)
     saida["saida_tipo"] = _escolha(dados.get("saida_tipo"), SAIDA_TIPOS, "saida_tipo", erros)
     saida["saida_data"] = _data(dados.get("saida_data"), "saida_data", erros)
-    saida["observacoes"] = str(dados.get("observacoes") or "").strip()[:_LIMITES["observacoes"]]
+    saida["observacoes"] = str(dados.get("observacoes") or "").strip()[: _LIMITES["observacoes"]]
     # Ave vendida, doada, trocada ou morta não está mais no plantel (regra da planilha).
     saida["ativa"] = False if saida["saida_tipo"] else bool(dados.get("ativa", True))
     if saida["data_nascimento"] and saida["saida_data"] and saida["saida_data"] < saida["data_nascimento"]:
@@ -160,7 +192,7 @@ def normalizar_acasalamento(dados: dict, erros: dict) -> dict:
         saida[campo] = _data(dados.get(campo), campo, erros)
     saida["num_ovos"] = _numero(dados.get("num_ovos"), "num_ovos", erros, 0, 99)
     saida["num_filhotes"] = _numero(dados.get("num_filhotes"), "num_filhotes", erros, 0, 99)
-    saida["observacoes"] = str(dados.get("observacoes") or "").strip()[:_LIMITES["observacoes"]]
+    saida["observacoes"] = str(dados.get("observacoes") or "").strip()[: _LIMITES["observacoes"]]
     return saida
 
 
@@ -181,6 +213,7 @@ def normalizar_prefs(dados: dict, erros: dict) -> dict:
 # ------------------------------------------------------------
 # Regras que dependem do plantel
 # ------------------------------------------------------------
+
 
 def indice_filhos(aves: list) -> dict:
     """id da ave → ids dos filhos (pai ou mãe)."""
@@ -219,8 +252,7 @@ def validar_ave(dados: dict, obter_ave, listar_aves) -> dict:
     for outra in listar_aves():
         if outra["id"] == propria_id or outra.get("deleted"):
             continue
-        if (outra.get("ano") == campos["ano"]
-                and str(outra.get("anilha", "")).upper() == campos["anilha"]):
+        if outra.get("ano") == campos["ano"] and str(outra.get("anilha", "")).upper() == campos["anilha"]:
             erros.setdefault("anilha", "Já existe uma ave com esta anilha neste ano")
             break
 
@@ -259,12 +291,13 @@ def validar_acasalamento(dados: dict, obter_ave) -> dict:
         elif alvo.get("sexo") != papel:
             erros[campo] = f"Selecione uma ave {nome}"
 
-    if (campos["macho_id"] and campos["macho_id"] == campos["femea_id"]):
+    if campos["macho_id"] and campos["macho_id"] == campos["femea_id"]:
         erros["femea_id"] = "Macho e fêmea não podem ser a mesma ave"
 
     # As etapas da reprodução acontecem em ordem: juntar → postura → choca → nascimento → separação.
     informadas = [(campo, campos[campo]) for campo in DATAS_ACASALAMENTO if campos[campo]]
-    for (anterior, data_anterior), (campo, data_campo) in zip(informadas, informadas[1:]):
+    # strict=False: são pares consecutivos — a segunda lista é a primeira sem o início.
+    for (anterior, data_anterior), (campo, data_campo) in zip(informadas, informadas[1:], strict=False):
         if data_campo < data_anterior:
             erros[campo] = f"Não pode ser antes de “{ROTULO_DATA_ACASALAMENTO[anterior]}”"
             break
@@ -285,17 +318,21 @@ def validar_prefs(dados: dict) -> dict:
 def pode_excluir_ave(ave: dict, aves: list, acasalamentos: list) -> str:
     """'' se pode excluir; senão, o motivo (em pt-BR, para o criador)."""
     ave_id = ave["id"]
-    filhos = [a for a in aves if not a.get("deleted")
-              and ave_id in (a.get("pai_id"), a.get("mae_id"))]
+    filhos = [a for a in aves if not a.get("deleted") and ave_id in (a.get("pai_id"), a.get("mae_id"))]
     if filhos:
-        return (f"Esta ave é pai ou mãe de {len(filhos)} ave(s). Para não perder o "
-                "pedigree dos filhos, registre a saída dela (venda, troca, doação ou óbito) em vez de excluir.")
-    acasalamentos_da_ave = [m for m in acasalamentos if not m.get("deleted")
-                            and ave_id in (m.get("macho_id"), m.get("femea_id"))]
+        return (
+            f"Esta ave é pai ou mãe de {len(filhos)} ave(s). Para não perder o "
+            "pedigree dos filhos, registre a saída dela (venda, troca, doação ou óbito) em vez de excluir."
+        )
+    acasalamentos_da_ave = [
+        m for m in acasalamentos if not m.get("deleted") and ave_id in (m.get("macho_id"), m.get("femea_id"))
+    ]
     if acasalamentos_da_ave:
-        return (f"Esta ave participa de {len(acasalamentos_da_ave)} acasalamento(s). "
-                "Para não perder o histórico de reprodução, registre a saída dela em "
-                "vez de excluir.")
+        return (
+            f"Esta ave participa de {len(acasalamentos_da_ave)} acasalamento(s). "
+            "Para não perder o histórico de reprodução, registre a saída dela em "
+            "vez de excluir."
+        )
     return ""
 
 
@@ -303,10 +340,14 @@ def pode_excluir_ave(ave: dict, aves: list, acasalamentos: list) -> str:
 # Consultas
 # ------------------------------------------------------------
 
+
 def total_filhotes(aves: list, ano: int) -> dict:
     """Filhotes nascidos no ano (pela anilha ou pela data de nascimento)."""
-    do_ano = [a for a in aves if not a.get("deleted")
-              and (a.get("ano") == ano or str(a.get("data_nascimento", ""))[:4] == str(ano))]
+    do_ano = [
+        a
+        for a in aves
+        if not a.get("deleted") and (a.get("ano") == ano or str(a.get("data_nascimento", ""))[:4] == str(ano))
+    ]
     return _contar_sexos(do_ano)
 
 
@@ -338,12 +379,15 @@ def filtrar_aves(aves: list, texto: str = "", filtro: str = "TODAS", ano: int = 
             continue
         if filtro == "FEMEAS" and ave.get("sexo") != "F":
             continue
-        if filtro == "FILHOTES" and not (
-                ave.get("ano") == ano or str(ave.get("data_nascimento", ""))[:4] == str(ano)):
+        if filtro == "FILHOTES" and not (ave.get("ano") == ano or str(ave.get("data_nascimento", ""))[:4] == str(ano)):
             continue
-        if busca and busca not in " ".join((
-                ave.get("anilha", ""), ave.get("nome", ""), ave.get("cor", ""),
-                str(ave.get("ano") or ""))).upper():
+        if (
+            busca
+            and busca
+            not in " ".join(
+                (ave.get("anilha", ""), ave.get("nome", ""), ave.get("cor", ""), str(ave.get("ano") or ""))
+            ).upper()
+        ):
             continue
         saida.append(ave)
     return saida
@@ -357,6 +401,7 @@ def ordenar_aves(aves: list) -> list:
 # ------------------------------------------------------------
 # Rótulos
 # ------------------------------------------------------------
+
 
 def anilha(ave: dict) -> str:
     """'CIC054001/2024' — o jeito do criador de identificar a ave."""
@@ -383,11 +428,6 @@ def data_br(iso: str) -> str:
         return iso or ""
 
 
-def data_br_curta(iso: str) -> str:
-    """'2024-10-20' → '20/10/2024' (mesma máscara do formulário)."""
-    return data_br(iso)
-
-
 def data_hora_br(iso: str) -> str:
     """Carimbo ISO-8601 com fuso → '12/12/2026 14:30' na hora do aparelho.
     Vazio continua vazio; texto ilegível volta como veio."""
@@ -398,7 +438,7 @@ def data_hora_br(iso: str) -> str:
     except (ValueError, TypeError):
         return str(iso)
     if instante.tzinfo is None:
-        instante = instante.replace(tzinfo=timezone.utc)
+        instante = instante.replace(tzinfo=UTC)
     return instante.astimezone().strftime("%d/%m/%Y %H:%M")
 
 
@@ -422,6 +462,7 @@ def nome_de_arquivo(base: str, extensao: str = "pdf") -> str:
 # Reprodução
 # ------------------------------------------------------------
 
+
 def acasalamentos_do_ano(acasalamentos: list, ano: int, hoje: date = None) -> list:
     """Acasalamentos que juntaram no ano, do mais recente para o mais
     antigo. Sem data de junta, entram no ano corrente para não sumirem."""
@@ -435,7 +476,9 @@ def acasalamentos_do_ano(acasalamentos: list, ano: int, hoje: date = None) -> li
 
     return sorted(
         (m for m in acasalamentos if not m.get("deleted") and ano_de(m) == ano),
-        key=lambda m: (m.get("data_juntou") or "", m.get("gaiola") or ""), reverse=True)
+        key=lambda m: (m.get("data_juntou") or "", m.get("gaiola") or ""),
+        reverse=True,
+    )
 
 
 def rotulo_gaiola(acasalamento: dict) -> str:
@@ -472,10 +515,15 @@ def linha_do_tempo(acasalamento: dict, filhos: int = 0) -> list:
             dia = None
         dias = (dia - anterior).days if dia and anterior else None
         anterior = dia or anterior
-        etapas.append({
-            "campo": campo, "rotulo": ROTULO_DATA_ACASALAMENTO[campo],
-            "data": dia.isoformat() if dia else "", "dias": dias,
-            "detalhe": _detalhe_etapa(acasalamento, campo, filhos)})
+        etapas.append(
+            {
+                "campo": campo,
+                "rotulo": ROTULO_DATA_ACASALAMENTO[campo],
+                "data": dia.isoformat() if dia else "",
+                "dias": dias,
+                "detalhe": _detalhe_etapa(acasalamento, campo, filhos),
+            }
+        )
     return etapas
 
 
@@ -517,8 +565,7 @@ def proximas_anilhas(aves: list, prefs: dict, ano: int, quantidade: int = 1) -> 
     prefixo, maior = _maior_sequencia(aves, prefs, ano)
     if not prefixo:
         return [""] * max(0, quantidade)
-    return [f"{prefixo}{numero:03d}"
-            for numero in range(maior + 1, maior + 1 + max(0, quantidade))]
+    return [f"{prefixo}{numero:03d}" for numero in range(maior + 1, maior + 1 + max(0, quantidade))]
 
 
 def proxima_anilha(aves: list, prefs: dict, ano: int) -> tuple:

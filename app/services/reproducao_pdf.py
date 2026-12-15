@@ -10,12 +10,22 @@
 from datetime import datetime
 
 from services import domain
-from services.pedigree_pdf import (COR_LINHA, COR_SUAVE, COR_TEXTO, LARGURA, MARGEM,
-                                   VIOLETA, VIOLETA_ESCURO, Documento, cabe, cabecalho,
-                                   latin)
+from services.pedigree_pdf import (
+    COR_LINHA,
+    COR_SUAVE,
+    COR_TEXTO,
+    LARGURA,
+    MARGEM,
+    VIOLETA,
+    VIOLETA_ESCURO,
+    Documento,
+    cabe,
+    cabecalho,
+    latin,
+)
 
 POR_PAGINA = 4
-ALTURA_BLOCO = 50       # cada acasalamento (mm): 4 por página, sem encostar no rodapé
+ALTURA_BLOCO = 50  # cada acasalamento (mm): 4 por página, sem encostar no rodapé
 ESPACO_BLOCO = 4
 FUNDO_TITULO = (254, 243, 199)
 TEXTO_TITULO = (146, 64, 14)
@@ -23,8 +33,7 @@ LARGURA_VALOR = 44
 
 
 def nome_do_arquivo(ano=None) -> str:
-    return domain.nome_de_arquivo(
-        f"Ficha-de-anotacoes-{ano}" if ano else "Ficha-de-anotacoes")
+    return domain.nome_de_arquivo(f"Ficha-de-anotacoes-{ano}" if ano else "Ficha-de-anotacoes")
 
 
 def _etapa(pdf, x: float, y: float, largura: float, etapa: dict):
@@ -40,8 +49,7 @@ def _etapa(pdf, x: float, y: float, largura: float, etapa: dict):
     pdf.set_font("Helvetica", "B" if etapa["data"] else "", 8.6)
     pdf.set_text_color(*COR_TEXTO if etapa["data"] else COR_SUAVE)
     pdf.set_draw_color(*COR_LINHA)
-    pdf.cell(LARGURA_VALOR, 5, cabe(pdf, valor, LARGURA_VALOR - 2), border="B",
-             align="C")
+    pdf.cell(LARGURA_VALOR, 5, cabe(pdf, valor, LARGURA_VALOR - 2), border="B", align="C")
 
 
 def _bloco(pdf, acasalamento: dict, obter_ave, y: float):
@@ -75,8 +83,7 @@ def _bloco(pdf, acasalamento: dict, obter_ave, y: float):
     etapas = domain.linha_do_tempo(acasalamento)
     coluna = largura / 2
     for numero, etapa in enumerate(etapas):
-        _etapa(pdf, MARGEM + (numero % 2) * coluna, y + 10 + (numero // 2) * 8.5,
-               coluna, etapa)
+        _etapa(pdf, MARGEM + (numero % 2) * coluna, y + 10 + (numero // 2) * 8.5, coluna, etapa)
 
     # ---- observações: espaço com três pautas para escrever à mão
     topo_obs = y + 35.5
@@ -89,8 +96,7 @@ def _bloco(pdf, acasalamento: dict, obter_ave, y: float):
         pdf.line(MARGEM + 26, topo_obs + pauta, MARGEM + largura, topo_obs + pauta)
 
 
-def gerar_ficha(acasalamentos: list, obter_ave, preferencias: dict = None,
-                ano=None, emitido_em=None) -> bytes:
+def gerar_ficha(acasalamentos: list, obter_ave, preferencias: dict = None, ano=None, emitido_em=None) -> bytes:
     """Bytes da ficha de anotações dos acasalamentos (na ordem recebida)."""
     preferencias = preferencias or {}
     pdf = Documento(unit="mm", format="A4")
@@ -98,8 +104,7 @@ def gerar_ficha(acasalamentos: list, obter_ave, preferencias: dict = None,
     pdf.set_margins(MARGEM, MARGEM, MARGEM)
     pdf.set_auto_page_break(auto=False)
     pdf.add_page()
-    subtitulo = f"Acasalamentos de {ano} · para preencher na gaiola" if ano \
-        else "Para preencher na gaiola"
+    subtitulo = f"Acasalamentos de {ano} · para preencher na gaiola" if ano else "Para preencher na gaiola"
     topo = cabecalho(pdf, "FICHA DE ANOTAÇÕES", subtitulo, preferencias)
 
     y = topo + 5

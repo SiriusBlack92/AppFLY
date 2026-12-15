@@ -1,6 +1,8 @@
 """Entrega mutações de controles ao loop da página, nunca à thread de rede."""
+
 import asyncio
 from functools import wraps
+
 from services import session_scope
 
 
@@ -35,32 +37,7 @@ def on_page(page, active=None):
                     return callback(*args, **kwargs)
                 return None
             return post(page, lambda: callback(*args, **kwargs), active=active)
+
         return run
+
     return decorate
-
-
-async def fetch(active, callback, *args, **kwargs):
-    """HTTP em executor; resultado de tela/conta antiga não volta à interface."""
-    token = session_scope.snapshot()
-    if not active():
-        raise asyncio.CancelledError
-    try:
-        result = await asyncio.to_thread(session_scope.bind_task(callback), *args, **kwargs)
-    except Exception:
-        if not active() or not session_scope.valid(token):
-            raise asyncio.CancelledError
-        raise
-    if not active() or not session_scope.valid(token):
-        raise asyncio.CancelledError
-    return result
-
-
-def run_async(page, callback, active):
-    token = session_scope.snapshot()
-
-    async def job():
-        if session_scope.valid(token) and active():
-            with session_scope.scope(token):
-                await callback()
-
-    return page.run_task(job)

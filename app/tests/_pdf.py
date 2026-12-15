@@ -8,6 +8,7 @@
 # ============================================================
 import re
 import zlib
+
 _LINHA = re.compile(rb"\((?:\\.|[^\\)])*\)\s*Tj")
 _POSICAO = re.compile(rb"BT ([-0-9.]+) ([-0-9.]+) Td")
 _COMPRIMIDO = re.compile(rb"/Length (\d+)[^>]*>>\s*stream\r?\n")
@@ -28,7 +29,7 @@ def conteudos(pdf: bytes) -> list:
     saida = []
     for achado in _COMPRIMIDO.finditer(pdf):
         inicio, tamanho = achado.end(), int(achado.group(1))
-        dado = pdf[inicio:inicio + tamanho]
+        dado = pdf[inicio : inicio + tamanho]
         try:
             saida.append(zlib.decompress(dado))
         except zlib.error:
@@ -41,7 +42,7 @@ def textos(pdf: bytes) -> list:
     saida = []
     for fluxo in conteudos(pdf):
         for achado in _LINHA.finditer(fluxo):
-            bruto = achado.group(0)[1:achado.group(0).rindex(b")")]
+            bruto = achado.group(0)[1 : achado.group(0).rindex(b")")]
             saida.append(re.sub(rb"\\([0-7]{1,3}|.)", _corrigir, bruto).decode("latin-1"))
     return saida
 
@@ -51,10 +52,14 @@ def caixas(pdf: bytes) -> list:
     esquerdo, como no PDF): y maior é mais para o topo."""
     saida = []
     for fluxo in conteudos(pdf):
-        for achado in re.finditer(
-                rb"BT ([-0-9.]+) ([-0-9.]+) Td [^()]*?\((?:\\.|[^\\)])*\)\s*Tj", fluxo):
+        for achado in re.finditer(rb"BT ([-0-9.]+) ([-0-9.]+) Td [^()]*?\((?:\\.|[^\\)])*\)\s*Tj", fluxo):
             texto = _LINHA.search(achado.group(0)).group(0)
-            bruto = texto[1:texto.rindex(b")")]
-            saida.append((float(achado.group(1)), float(achado.group(2)),
-                          re.sub(rb"\\([0-7]{1,3}|.)", _corrigir, bruto).decode("latin-1")))
+            bruto = texto[1 : texto.rindex(b")")]
+            saida.append(
+                (
+                    float(achado.group(1)),
+                    float(achado.group(2)),
+                    re.sub(rb"\\([0-7]{1,3}|.)", _corrigir, bruto).decode("latin-1"),
+                )
+            )
     return saida

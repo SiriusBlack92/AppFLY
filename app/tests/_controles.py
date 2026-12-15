@@ -46,8 +46,9 @@ def campo(tela, rotulo: str) -> ft.TextField:
 
 def campo_com(tela, texto: str) -> ft.TextField:
     """TextField cujo rótulo (ou dica de busca) contém o texto."""
-    achado = achar(tela, lambda c: isinstance(c, ft.TextField)
-                   and (texto in str(c.label or "") or texto in str(c.hint_text or "")))
+    achado = achar(
+        tela, lambda c: isinstance(c, ft.TextField) and (texto in str(c.label or "") or texto in str(c.hint_text or ""))
+    )
     assert achado is not None, f"campo com {texto!r} não montado"
     return achado
 
@@ -97,8 +98,7 @@ def esperar(condicao, limite=4.0) -> bool:
 
 def avisos(pagina) -> list:
     """Texto dos avisos (snackbars) abertos na página, na ordem."""
-    return [c.content.value for c in pagina.dialogos
-            if isinstance(c, ft.SnackBar) and isinstance(c.content, ft.Text)]
+    return [c.content.value for c in pagina.dialogos if isinstance(c, ft.SnackBar) and isinstance(c.content, ft.Text)]
 
 
 def ultimo_aviso(pagina) -> str:

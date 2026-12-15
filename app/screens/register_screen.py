@@ -10,23 +10,28 @@
 import re
 
 import flet as ft
-
-from components.form import (BotaoPrimario, campo, cartao, limpar_erros,
-                             rodar_acao, tela_fluxo, titulo_cartao)
+from components.form import BotaoPrimario, campo, cartao, limpar_erros, rodar_acao, tela_fluxo, titulo_cartao
 from components.loading import snack_error
 from config import COLOR_TEXT_LIGHT, COLOR_VIOLET
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
-def RegisterScreen(page: ft.Page, on_register, on_voltar, on_privacidade=None,
-                   email_inicial: str = "") -> ft.Container:
-    f_nome = campo("Seu nome", icone=ft.Icons.PERSON_OUTLINE,
-                   capitalization=ft.TextCapitalization.WORDS)
-    f_email = campo("E-mail", icone=ft.Icons.MAIL_OUTLINED, inicial=email_inicial,
-                    keyboard_type=ft.KeyboardType.EMAIL, autocorrect=False)
-    f_senha = campo("Senha", icone=ft.Icons.LOCK_OUTLINE, senha=True,
-                    dica="Pelo menos 8 caracteres; não use senha comum nem só números")
+def RegisterScreen(page: ft.Page, on_register, on_voltar, on_privacidade=None, email_inicial: str = "") -> ft.Container:
+    f_nome = campo("Seu nome", icone=ft.Icons.PERSON_OUTLINE, capitalization=ft.TextCapitalization.WORDS)
+    f_email = campo(
+        "E-mail",
+        icone=ft.Icons.MAIL_OUTLINED,
+        inicial=email_inicial,
+        keyboard_type=ft.KeyboardType.EMAIL,
+        autocorrect=False,
+    )
+    f_senha = campo(
+        "Senha",
+        icone=ft.Icons.LOCK_OUTLINE,
+        senha=True,
+        dica="Pelo menos 8 caracteres; não use senha comum nem só números",
+    )
     f_confirma = campo("Confirme a senha", icone=ft.Icons.LOCK_OUTLINE, senha=True)
 
     def _abrir_privacidade(e=None):
@@ -36,13 +41,18 @@ def RegisterScreen(page: ft.Page, on_register, on_voltar, on_privacidade=None,
     termos = ft.Checkbox(
         value=False,
         active_color=COLOR_VIOLET,
-        label=ft.Row([
-            ft.Text("Li e aceito a ", size=13, color=COLOR_TEXT_LIGHT),
-            ft.TextButton("Política de Privacidade",
-                          style=ft.ButtonStyle(color=COLOR_VIOLET,
-                                               padding=0),
-                          on_click=_abrir_privacidade),
-        ], spacing=0, wrap=True),
+        label=ft.Row(
+            [
+                ft.Text("Li e aceito a ", size=13, color=COLOR_TEXT_LIGHT),
+                ft.TextButton(
+                    "Política de Privacidade",
+                    style=ft.ButtonStyle(color=COLOR_VIOLET, padding=0),
+                    on_click=_abrir_privacidade,
+                ),
+            ],
+            spacing=0,
+            wrap=True,
+        ),
     )
 
     def _criar(e=None):
@@ -65,20 +75,28 @@ def RegisterScreen(page: ft.Page, on_register, on_voltar, on_privacidade=None,
             page.update()
             return
         if not termos.value:
-            snack_error(page, "É preciso aceitar a Política de Privacidade "
-                              "para criar a conta.")
+            snack_error(page, "É preciso aceitar a Política de Privacidade para criar a conta.")
             return
-        rodar_acao(page, botao, lambda: on_register(nome, email, senha),
-                   campos={"name": f_nome, "email": f_email, "password": f_senha})
+        rodar_acao(
+            page,
+            botao,
+            lambda: on_register(nome, email, senha),
+            campos={"name": f_nome, "email": f_email, "password": f_senha},
+        )
 
     botao = BotaoPrimario("Criar conta", _criar)
     f_confirma.on_submit = _criar
 
     return tela_fluxo(
-        page, "Criar conta", "Seus dados em qualquer aparelho",
+        page,
+        "Criar conta",
+        "Seus dados em qualquer aparelho",
         cartao(
             *titulo_cartao("Dados do criador"),
-            f_nome, f_email, f_senha, f_confirma,
+            f_nome,
+            f_email,
+            f_senha,
+            f_confirma,
             termos,
             botao.controle,
         ),

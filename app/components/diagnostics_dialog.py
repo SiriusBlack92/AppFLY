@@ -10,13 +10,14 @@
 import asyncio
 
 import flet as ft
-
-from config import APP_NAME, APP_VERSION
+from config import APP_NAME, APP_VERSION, COLOR_ERROR, COLOR_SURFACE, COLOR_WHITE
 from services import diagnostico
 
-_AVISO = ("Confira antes de compartilhar. O relatório traz a tela, a ação e o "
-          "erro — nunca a sua senha nem os dados do seu plantel.")
-_TOQUE_FORA = "#9CA3AF"   # textos secundários do diálogo escuro
+_AVISO = (
+    "Confira antes de compartilhar. O relatório traz a tela, a ação e o "
+    "erro — nunca a sua senha nem os dados do seu plantel."
+)
+_TOQUE_FORA = "#9CA3AF"  # textos secundários do diálogo escuro
 
 
 async def _copiar(page, texto: str) -> None:
@@ -35,66 +36,64 @@ async def _compartilhar(texto: str) -> None:
 
 
 def _linha(rotulo: str, valor) -> ft.Text:
-    return ft.Text(f"{rotulo}: {valor or '—'}", size=12, color="#E5E7EB",
-                   selectable=True)
+    return ft.Text(f"{rotulo}: {valor or '—'}", size=12, color="#E5E7EB", selectable=True)
 
 
 def _secao(titulo: str) -> ft.Text:
-    return ft.Text(titulo, size=14, color="#FFFFFF", weight=ft.FontWeight.BOLD)
+    return ft.Text(titulo, size=14, color=COLOR_WHITE, weight=ft.FontWeight.BOLD)
 
 
 def _erro_registrado(item: dict) -> ft.Container:
     """Um erro da lista: onde o app estava, qual foi, quando e — dobrado —
     por onde ele passou."""
-    onde = " › ".join(p for p in (item.get("tela"), item.get("acao")) if p) \
-        or "Sem tela registrada"
+    onde = " › ".join(p for p in (item.get("tela"), item.get("acao")) if p) or "Sem tela registrada"
     quando = f"Quando: {diagnostico.quando(item.get('quando') or 0)}"
     vezes = item.get("vezes", 1)
     if vezes > 1:
         quando += f" · repetiu {vezes}×"
     blocos = [
-        ft.Text(onde, size=13, color="#FFFFFF", weight=ft.FontWeight.W_600,
-                selectable=True),
-        ft.Text(f"{item.get('tipo', 'Erro')}: {item.get('mensagem', '')}",
-                size=12, color="#FCA5A5", selectable=True),
+        ft.Text(onde, size=13, color=COLOR_WHITE, weight=ft.FontWeight.W_600, selectable=True),
+        ft.Text(f"{item.get('tipo', 'Erro')}: {item.get('mensagem', '')}", size=12, color="#FCA5A5", selectable=True),
         ft.Text(quando, size=12, color=_TOQUE_FORA),
     ]
     rastro = item.get("rastro") or []
     if rastro:
-        blocos.append(ft.ExpansionTile(
-            title=ft.Text("Por onde passou", size=12, color=_TOQUE_FORA),
-            controls=[ft.Text("\n".join(rastro), size=11, color="#E5E7EB",
-                              selectable=True)],
-            dense=True, tile_padding=0,
-            icon_color=_TOQUE_FORA, collapsed_icon_color=_TOQUE_FORA))
-    return ft.Container(
-        padding=ft.padding.only(top=8),
-        content=ft.Column(blocos, spacing=2, tight=True))
+        blocos.append(
+            ft.ExpansionTile(
+                title=ft.Text("Por onde passou", size=12, color=_TOQUE_FORA),
+                controls=[ft.Text("\n".join(rastro), size=11, color="#E5E7EB", selectable=True)],
+                dense=True,
+                tile_padding=0,
+                icon_color=_TOQUE_FORA,
+                collapsed_icon_color=_TOQUE_FORA,
+            )
+        )
+    return ft.Container(padding=ft.padding.only(top=8), content=ft.Column(blocos, spacing=2, tight=True))
 
 
 def open_diagnostico(page, ao_limpar=None):
     """Abre o diálogo do Diagnóstico. `ao_limpar` é chamado depois de
     apagar os registros (o menu Conta atualiza a quantidade)."""
-    state = {"active": True}
+    estado = {"aberto": True}
     notice = ft.Text(_AVISO, size=12, color="#D1D5DB")
     body = ft.Column(tight=True, spacing=6)
     copy_button = ft.TextButton("Copiar relatório")
     share_button = ft.TextButton("Compartilhar", icon=ft.Icons.SHARE_OUTLINED)
     clear_button = ft.TextButton(
-        "Apagar registros", icon=ft.Icons.DELETE_OUTLINE,
-        style=ft.ButtonStyle(color="#EF4444"))
+        "Apagar registros", icon=ft.Icons.DELETE_OUTLINE, style=ft.ButtonStyle(color=COLOR_ERROR)
+    )
 
-    def alive():
-        return state["active"]
+    def aberto():
+        return estado["aberto"]
 
-    def close(event=None):
-        state["active"] = False
+    def fechar(event=None):
+        estado["aberto"] = False
         page.close(dialog)
 
     def dismissed(event=None):
         # Tocou fora: o diálogo já não está na tela, mas um toque que
         # estava a caminho ainda pode chegar.
-        state["active"] = False
+        estado["aberto"] = False
 
     def montar():
         """Monta o conteúdo com o que há agora."""
@@ -103,7 +102,7 @@ def open_diagnostico(page, ao_limpar=None):
         try:
             sincronia = diagnostico.situacao()
         except Exception:
-            sincronia = "indisponível"
+            sincronia = "indisponível"  # o relatório diz o que sabe; o resto não é falha nova
         blocos = [
             _secao("Agora"),
             _linha("Tela aberta", tela_agora),
@@ -113,40 +112,40 @@ def open_diagnostico(page, ao_limpar=None):
             _secao(f"Erros registrados — {len(erros)}" if erros else "Sem erros"),
         ]
         if erros:
-            blocos.append(ft.Text("Do mais recente ao mais antigo", size=12,
-                                  color=_TOQUE_FORA))
+            blocos.append(ft.Text("Do mais recente ao mais antigo", size=12, color=_TOQUE_FORA))
             for item in erros:
                 blocos.append(_erro_registrado(item))
         else:
-            blocos.append(ft.Text("Nenhum erro registrado desde a última limpeza.",
-                                  size=12, color="#E5E7EB", selectable=True))
+            blocos.append(
+                ft.Text("Nenhum erro registrado desde a última limpeza.", size=12, color="#E5E7EB", selectable=True)
+            )
         body.controls = blocos
         clear_button.visible = bool(erros) and ao_limpar is not None
 
     async def copy(event=None):
-        if not alive():
+        if not aberto():
             return
         try:
             await _copiar(page, diagnostico.relatorio())
-            if alive():
+            if aberto():
                 notice.value = "Relatório copiado. Cole na conversa com o suporte."
         except Exception as error:
             diagnostico.erro(error, "copiar o diagnóstico")
-            if alive():
+            if aberto():
                 notice.value = "Não foi possível copiar. Selecione o texto acima e copie."
-        if alive():
+        if aberto():
             page.update()
 
     async def share(event=None):
-        if not alive():
+        if not aberto():
             return
         try:
             await _compartilhar(diagnostico.relatorio())
         except Exception as error:
             diagnostico.erro(error, "compartilhar o diagnóstico")
-            if alive():
+            if aberto():
                 notice.value = "Não foi possível compartilhar. Tente de novo."
-        if alive():
+        if aberto():
             page.update()
 
     def limpar_registros(event=None):
@@ -162,18 +161,23 @@ def open_diagnostico(page, ao_limpar=None):
     clear_button.on_click = limpar_registros
     montar()
     dialog = ft.AlertDialog(
-        title=ft.Text("Diagnóstico", color="#FFFFFF"),
-        bgcolor="#1F2937",
+        title=ft.Text("Diagnóstico", color=COLOR_WHITE),
+        bgcolor=COLOR_SURFACE,
         scrollable=True,
         on_dismiss=dismissed,
         content=ft.Container(
             width=300,
-            content=ft.Column([
-                notice,
-                body,
-                ft.Row([share_button, clear_button], wrap=True, spacing=4),
-            ], tight=True, spacing=12)),
-        actions=[copy_button, ft.TextButton("Fechar", on_click=close)],
+            content=ft.Column(
+                [
+                    notice,
+                    body,
+                    ft.Row([share_button, clear_button], wrap=True, spacing=4),
+                ],
+                tight=True,
+                spacing=12,
+            ),
+        ),
+        actions=[copy_button, ft.TextButton("Fechar", on_click=fechar)],
     )
     page.open(dialog)
     return dialog

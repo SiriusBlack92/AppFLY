@@ -7,16 +7,21 @@
 #   • on_depois() — deixa para outro momento e segue para o app.
 # ============================================================
 import flet as ft
-
-from components.form import (BotaoPrimario, aviso, campo_codigo, cartao,
-                             limpar_erros, rodar_acao, tela_fluxo,
-                             titulo_cartao)
+from components.form import (
+    BotaoPrimario,
+    aviso,
+    campo_codigo,
+    cartao,
+    limpar_erros,
+    rodar_acao,
+    tela_fluxo,
+    titulo_cartao,
+)
 from components.loading import snack_success
 from config import COLOR_VIOLET
 
 
-def VerifyEmailScreen(page: ft.Page, email: str, on_confirmar, on_reenviar,
-                      on_depois) -> ft.Container:
+def VerifyEmailScreen(page: ft.Page, email: str, on_confirmar, on_reenviar, on_depois) -> ft.Container:
     f_codigo = campo_codigo()
 
     def _confirmar(e=None):
@@ -49,17 +54,19 @@ def VerifyEmailScreen(page: ft.Page, email: str, on_confirmar, on_reenviar,
     botao = BotaoPrimario("Confirmar e-mail", _confirmar)
     f_codigo.on_submit = _confirmar
 
-    depois = ft.TextButton("Agora não", style=ft.ButtonStyle(color=COLOR_VIOLET),
-                           on_click=lambda e: on_depois())
+    depois = ft.TextButton("Agora não", style=ft.ButtonStyle(color=COLOR_VIOLET), on_click=lambda e: on_depois())
 
     return tela_fluxo(
-        page, "Verificar e-mail", email,
-        aviso(f"Enviamos um código de 6 dígitos para {email}. Ele vale 15 minutos. "
-              "Sem ele você não consegue recuperar a senha se esquecer.",
-              icone=ft.Icons.MARK_EMAIL_UNREAD_OUTLINED),
+        page,
+        "Verificar e-mail",
+        email,
+        aviso(
+            f"Enviamos um código de 6 dígitos para {email}. Ele vale 15 minutos. "
+            "Sem ele você não consegue recuperar a senha se esquecer.",
+            icone=ft.Icons.MARK_EMAIL_UNREAD_OUTLINED,
+        ),
         ft.Container(height=4),
         cartao(*titulo_cartao("Informe o código"), f_codigo, botao.controle),
-        ft.TextButton("Reenviar código", style=ft.ButtonStyle(color=COLOR_VIOLET),
-                      on_click=_reenviar),
+        ft.TextButton("Reenviar código", style=ft.ButtonStyle(color=COLOR_VIOLET), on_click=_reenviar),
         depois,
     )

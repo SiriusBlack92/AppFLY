@@ -13,7 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from build_env import BUILD, FLUTTER, FERRAMENTAS, HOME, ambiente, ferramentas_prontas
+from build_env import BUILD, FERRAMENTAS, FLUTTER, HOME, ambiente, ferramentas_prontas
 
 CACHE_FLET_ORIGEM = Path.home() / ".flet" / "cache"
 
@@ -30,11 +30,10 @@ def copiar(nome: str, origem: Path, destino: Path, rotulo: str):
     log.parent.mkdir(parents=True, exist_ok=True)
     print(f"[..] Copiando {nome} de {origem}", flush=True)
     resultado = subprocess.run(
-        ["robocopy", str(origem), str(destino), "/E", "/MT:16", "/R:1", "/W:1",
-         "/NFL", "/NDL", "/NP", f"/LOG:{log}"])
+        ["robocopy", str(origem), str(destino), "/E", "/MT:16", "/R:1", "/W:1", "/NFL", "/NDL", "/NP", f"/LOG:{log}"]
+    )
     if resultado.returncode >= 8:
-        raise RuntimeError(f"Cópia do {nome} falhou (robocopy {resultado.returncode}); "
-                           f"consulte {log}")
+        raise RuntimeError(f"Cópia do {nome} falhou (robocopy {resultado.returncode}); consulte {log}")
     print(f"[OK] {nome} copiado", flush=True)
 
 
@@ -51,12 +50,21 @@ def main():
     # Primeira execução na cópia, já com a home privada: grava a configuração
     # — dentro de .build, nunca na home real — e valida a versão.
     flutter = HOME / "flutter" / FLUTTER / "bin" / "flutter.bat"
-    subprocess.run([str(flutter), "config", "--no-version-check", "--suppress-analytics",
-                    "--no-analytics"], env=ambiente(), capture_output=True, shell=True)
-    versao = subprocess.run([str(flutter), "--version", "--no-version-check",
-                             "--suppress-analytics"],
-                            env=ambiente(), capture_output=True, text=True,
-                            encoding="utf-8", errors="replace", shell=True)
+    subprocess.run(
+        [str(flutter), "config", "--no-version-check", "--suppress-analytics", "--no-analytics"],
+        env=ambiente(),
+        capture_output=True,
+        shell=True,
+    )
+    versao = subprocess.run(
+        [str(flutter), "--version", "--no-version-check", "--suppress-analytics"],
+        env=ambiente(),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        shell=True,
+    )
     print((versao.stdout or versao.stderr).strip(), flush=True)
 
 

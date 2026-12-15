@@ -1,8 +1,9 @@
 """Sincroniza apenas fontes rastreados por manifesto, nunca dados de execução."""
+
 import hashlib
 import json
-from pathlib import Path
 import shutil
+from pathlib import Path
 
 
 def sync(source, target):
@@ -16,9 +17,14 @@ def sync(source, target):
     previous = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
     files = [source / name for name in ("main.py", "config.py", "pyproject.toml")]
     for folder in ("services", "components", "screens", "vendor", "assets", "tools"):
-        files.extend(p for p in (source / folder).rglob("*") if p.is_file()
-                     and "__pycache__" not in p.parts and p.suffix != ".pyc"
-                     and not any(part.startswith(".") for part in p.relative_to(source).parts))
+        files.extend(
+            p
+            for p in (source / folder).rglob("*")
+            if p.is_file()
+            and "__pycache__" not in p.parts
+            and p.suffix != ".pyc"
+            and not any(part.startswith(".") for part in p.relative_to(source).parts)
+        )
     manifest = {}
     for path in files:
         relative = path.relative_to(source).as_posix()

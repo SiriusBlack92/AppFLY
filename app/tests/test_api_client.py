@@ -14,13 +14,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import _isolated  # noqa: F401 — dados fictícios, rede bloqueada, sessão de teste
-
 import _suitec
-
 import requests
-
-from services.api_client import (RECUSADO, RENOVOU, SEM_REDE, APIError, APIClient,
-                                 api, erro_autenticacao_definitivo)
+from services.api_client import RECUSADO, RENOVOU, SEM_REDE, APIClient, APIError, api, erro_autenticacao_definitivo
 
 _verificacoes = 0
 
@@ -38,6 +34,7 @@ COBERTURA = {
     "test_dados_da_conta_e_sync": ["E10", "E11", "E17", "E19", "E23", "S01"],
     "test_verificacao_de_conectividade": ["E05"],
 }
+
 
 def ok(condicao, mensagem):
     global _verificacoes
@@ -94,10 +91,12 @@ def novo():
 
 def test_login_ok_e_recusado():
     cliente, servidor = novo()
-    servidor.quando("POST", "/auth/login/",
-                    Resposta(200, {"access": "a1", "refresh": "r1",
-                                   "user": {"email": "x@y.com"}, "server_time": "t"}),
-                    Resposta(401, {"detail": "E-mail ou senha incorretos."}))
+    servidor.quando(
+        "POST",
+        "/auth/login/",
+        Resposta(200, {"access": "a1", "refresh": "r1", "user": {"email": "x@y.com"}, "server_time": "t"}),
+        Resposta(401, {"detail": "E-mail ou senha incorretos."}),
+    )
     dados = cliente.login("x@y.com", "senha")
     ok(dados["access"] == "a1" and dados["user"]["email"] == "x@y.com", "login devolve tokens e usuário")
     ok(servidor.cabecalhos().get("Authorization") == "", "entrada não manda token de outra conta")
@@ -106,27 +105,38 @@ def test_login_ok_e_recusado():
     try:
         cliente.login("x@y.com", "errada")
     except APIError as err:
-        ok(err.status_code == 401 and err.message == "E-mail ou senha incorretos.",
-           "senha errada devolve a mensagem do servidor (e não tenta renovar token)")
+        ok(
+            err.status_code == 401 and err.message == "E-mail ou senha incorretos.",
+            "senha errada devolve a mensagem do servidor (e não tenta renovar token)",
+        )
     else:
         raise AssertionError("senha errada foi aceita")
 
 
 def test_erros_por_campo_e_limite():
     cliente, servidor = novo()
-    servidor.quando("POST", "/auth/register/", Resposta(400, {
-        "password": ["Esta senha é muito comum."],
-        "email": ["Informe um endereço de e-mail válido."],
-    }))
+    servidor.quando(
+        "POST",
+        "/auth/register/",
+        Resposta(
+            400,
+            {
+                "password": ["Esta senha é muito comum."],
+                "email": ["Informe um endereço de e-mail válido."],
+            },
+        ),
+    )
     try:
         cliente.register("Zé", "email-sem-arroba", "12345678")
     except APIError as err:
-        ok(err.campos == {"password": "Esta senha é muito comum.",
-                          "email": "Informe um endereço de e-mail válido."},
-           "erros de validação chegam por campo")
-        ok("E-mail: Informe um endereço" in err.message
-           and "Senha: Esta senha é muito comum." in err.message,
-           "mensagem única traduz os nomes dos campos")
+        ok(
+            err.campos == {"password": "Esta senha é muito comum.", "email": "Informe um endereço de e-mail válido."},
+            "erros de validação chegam por campo",
+        )
+        ok(
+            "E-mail: Informe um endereço" in err.message and "Senha: Esta senha é muito comum." in err.message,
+            "mensagem única traduz os nomes dos campos",
+        )
     else:
         raise AssertionError("cadastro inválido foi aceito")
 
@@ -135,19 +145,15 @@ def test_erros_por_campo_e_limite():
     try:
         cliente.login("a@b.com", "x")
     except APIError as err:
-        ok(err.status_code == 429 and "Muitas tentativas" in err.message,
-           "limite de tentativas tem mensagem própria")
+        ok(err.status_code == 429 and "Muitas tentativas" in err.message, "limite de tentativas tem mensagem própria")
 
     # O servidor diz quanto tempo falta (Retry-After): a mensagem informa.
-    servidor.quando("POST", "/auth/login/",
-                    Resposta(429, {"detail": "x"}, headers={"Retry-After": "1800"}))
+    servidor.quando("POST", "/auth/login/", Resposta(429, {"detail": "x"}, headers={"Retry-After": "1800"}))
     try:
         cliente.login("a@b.com", "x")
     except APIError as err:
-        ok("cerca de 30 minutos" in err.message,
-           "tempo de espera informado pelo servidor aparece na mensagem")
-    servidor.quando("POST", "/auth/login/",
-                    Resposta(429, {"detail": "x"}, headers={"Retry-After": "40"}))
+        ok("cerca de 30 minutos" in err.message, "tempo de espera informado pelo servidor aparece na mensagem")
+    servidor.quando("POST", "/auth/login/", Resposta(429, {"detail": "x"}, headers={"Retry-After": "40"}))
     try:
         cliente.login("a@b.com", "x")
     except APIError as err:
@@ -158,8 +164,10 @@ def test_erros_por_campo_e_limite():
     try:
         cliente.me()
     except APIError as err:
-        ok(err.status_code == 502 and not erro_autenticacao_definitivo(err)
-           and not err.is_network, "erro do servidor não encerra a sessão nem vira offline")
+        ok(
+            err.status_code == 502 and not erro_autenticacao_definitivo(err) and not err.is_network,
+            "erro do servidor não encerra a sessão nem vira offline",
+        )
 
 
 def test_renova_no_401_e_entrega_os_tokens_novos():
@@ -167,22 +175,25 @@ def test_renova_no_401_e_entrega_os_tokens_novos():
     guardados = []
     cliente.ao_renovar = lambda access, refresh: guardados.append((access, refresh))
     cliente.set_tokens("velho", "refresh-1")
-    servidor.quando("GET", "/auth/me/", Resposta(401, {"detail": "token_not_valid"}),
-                    Resposta(200, {"email": "x@y.com"}))
-    servidor.quando("POST", "/auth/refresh/",
-                    Resposta(200, {"access": "novo", "refresh": "refresh-2"}))
+    servidor.quando(
+        "GET", "/auth/me/", Resposta(401, {"detail": "token_not_valid"}), Resposta(200, {"email": "x@y.com"})
+    )
+    servidor.quando("POST", "/auth/refresh/", Resposta(200, {"access": "novo", "refresh": "refresh-2"}))
 
     dados = cliente.me()
     ok(dados["email"] == "x@y.com", "pedido repetido depois de renovar")
     chamadas = servidor.chamadas
-    ok([c["caminho"] for c in chamadas] == ["/auth/me/", "/auth/refresh/", "/auth/me/"],
-       "ordem: pedido, renovação, novo pedido")
-    ok(chamadas[0]["headers"]["Authorization"] == "Bearer velho"
-       and chamadas[2]["headers"]["Authorization"] == "Bearer novo",
-       "o novo pedido já usa o access novo")
+    ok(
+        [c["caminho"] for c in chamadas] == ["/auth/me/", "/auth/refresh/", "/auth/me/"],
+        "ordem: pedido, renovação, novo pedido",
+    )
+    ok(
+        chamadas[0]["headers"]["Authorization"] == "Bearer velho"
+        and chamadas[2]["headers"]["Authorization"] == "Bearer novo",
+        "o novo pedido já usa o access novo",
+    )
     ok(chamadas[1]["json"] == {"refresh": "refresh-1"}, "renovação manda o refresh atual")
-    ok(guardados == [("novo", "refresh-2")],
-       "o par novo é entregue para ser gravado (o refresh antigo deixa de valer)")
+    ok(guardados == [("novo", "refresh-2")], "o par novo é entregue para ser gravado (o refresh antigo deixa de valer)")
     ok(cliente.get_tokens() == ("novo", "refresh-2"), "cliente passa a usar os tokens novos")
 
 
@@ -190,14 +201,15 @@ def test_falta_de_rede_na_renovacao_nao_encerra_a_sessao():
     cliente, servidor = novo()
     cliente.set_tokens("expirado", "refresh-1")
     servidor.quando("GET", "/auth/me/", Resposta(401, {"detail": "token_not_valid"}))
-    servidor.quando("POST", "/auth/refresh/",
-                    requests.exceptions.ConnectionError("sem sinal"))
+    servidor.quando("POST", "/auth/refresh/", requests.exceptions.ConnectionError("sem sinal"))
 
     try:
         cliente.me()
     except APIError as err:
-        ok(err.is_network and not erro_autenticacao_definitivo(err),
-           "refresh sem rede é falha de conexão, não fim de sessão")
+        ok(
+            err.is_network and not erro_autenticacao_definitivo(err),
+            "refresh sem rede é falha de conexão, não fim de sessão",
+        )
     else:
         raise AssertionError("deveria ter falhado")
 
@@ -222,13 +234,15 @@ def test_renovacao_concorrente_faz_uma_so_requisicao():
     ok(cliente.refresh_access_token() == RECUSADO, "sem refresh token não há o que renovar")
 
     cliente.set_tokens("a1", "r1")
-    cliente.set_tokens("a2", "r2")   # outra thread já renovou enquanto isso
+    cliente.set_tokens("a2", "r2")  # outra thread já renovou enquanto isso
     ok(cliente.refresh_access_token(usado="a1") == RENOVOU, "aproveita a renovação da outra thread")
     ok(not servidor.chamadas, "nenhuma requisição a mais")
 
     servidor.quando("POST", "/auth/refresh/", Resposta(200, {"access": "a3", "refresh": "r3"}))
-    ok(cliente.refresh_access_token(usado="a2") == RENOVOU and len(servidor.chamadas) == 1,
-       "com o token ainda igual, renova de verdade")
+    ok(
+        cliente.refresh_access_token(usado="a2") == RENOVOU and len(servidor.chamadas) == 1,
+        "com o token ainda igual, renova de verdade",
+    )
 
     cliente2, servidor2 = novo()
     cliente2.set_tokens("a", "r")
@@ -238,9 +252,12 @@ def test_renovacao_concorrente_faz_uma_so_requisicao():
 
 def test_sem_rede_e_limite_de_tentativas():
     cliente, servidor = novo()
-    servidor.quando("POST", "/auth/forgot-password/",
-                    requests.exceptions.ConnectionError("sem sinal"),
-                    requests.exceptions.Timeout("demorou"))
+    servidor.quando(
+        "POST",
+        "/auth/forgot-password/",
+        requests.exceptions.ConnectionError("sem sinal"),
+        requests.exceptions.Timeout("demorou"),
+    )
     for esperado in ("Sem contato", "demorou"):
         try:
             cliente.forgot_password("x@y.com")
@@ -278,13 +295,17 @@ def test_dados_da_conta_e_sync():
     ok(servidor.chamadas[-1]["json"] == {"code": "123456"}, "código enviado como texto")
     cliente.resend_code()
     cliente.reset_password("x@y.com", "123456", "Nova-Senha-1")
-    ok(servidor.chamadas[-1]["json"] == {"email": "x@y.com", "code": "123456",
-                                        "new_password": "Nova-Senha-1"}, "corpo da redefinição")
+    ok(
+        servidor.chamadas[-1]["json"] == {"email": "x@y.com", "code": "123456", "new_password": "Nova-Senha-1"},
+        "corpo da redefinição",
+    )
     cliente.change_password("Atual-123", "Nova-Senha-1")
     ok(servidor.chamadas[-1]["json"]["refresh"] == "r", "troca de senha conserva a sessão deste aparelho")
     cliente.delete_account("Atual-123")
-    ok(servidor.chamadas[-1]["metodo"] == "DELETE"
-       and servidor.chamadas[-1]["json"] == {"password": "Atual-123"}, "exclusão da conta pede a senha")
+    ok(
+        servidor.chamadas[-1]["metodo"] == "DELETE" and servidor.chamadas[-1]["json"] == {"password": "Atual-123"},
+        "exclusão da conta pede a senha",
+    )
     cliente.push([{"entity": "bird", "id": "x"}])
     resposta = cliente.pull(3)
     ok(resposta["next_seq"] == 7, "pull devolve o próximo ponto")
@@ -293,9 +314,13 @@ def test_dados_da_conta_e_sync():
 
 def test_verificacao_de_conectividade():
     cliente, servidor = novo()
-    servidor.quando("GET", "/health/", Resposta(200, {"status": "ok"}),
-                    Resposta(302, None, "<html>portal</html>"),
-                    requests.exceptions.ConnectionError("sem sinal"))
+    servidor.quando(
+        "GET",
+        "/health/",
+        Resposta(200, {"status": "ok"}),
+        Resposta(302, None, "<html>portal</html>"),
+        requests.exceptions.ConnectionError("sem sinal"),
+    )
     ok(cliente.check_online() is True, "servidor de pé = online")
     ok(cliente.check_online() is False, "portal de wi-fi cativo não engana")
     ok(cliente.check_online() is False, "sem resposta = offline")

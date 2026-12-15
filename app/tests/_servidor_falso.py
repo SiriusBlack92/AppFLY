@@ -14,7 +14,7 @@ import re
 import secrets
 import threading
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import requests
 
@@ -46,18 +46,18 @@ class Resposta:
 class ServidorFalso:
     def __init__(self):
         self._lock = threading.RLock()
-        self.contas = {}          # e-mail → {id, name, email, senha, email_verified}
+        self.contas = {}  # e-mail → {id, name, email, senha, email_verified}
         self._proximo_id = 1
-        self.access = {}          # token → [e-mail, expira_em]
-        self.refresh = {}         # token → e-mail
-        self.codigos = {}         # (e-mail, fim) → código
-        self.plantel = {}         # e-mail → {"registros": {(entity, id): registro}, "log": [], "seq": n}
-        self.chamadas = []        # (método, caminho, corpo) de cada pedido do app
-        self.fora_do_ar = False   # sem sinal / servidor sem responder
-        self.indisponivel = False # responde 500
+        self.access = {}  # token → [e-mail, expira_em]
+        self.refresh = {}  # token → e-mail
+        self.codigos = {}  # (e-mail, fim) → código
+        self.plantel = {}  # e-mail → {"registros": {(entity, id): registro}, "log": [], "seq": n}
+        self.chamadas = []  # (método, caminho, corpo) de cada pedido do app
+        self.fora_do_ar = False  # sem sinal / servidor sem responder
+        self.indisponivel = False  # responde 500
         self.vida_access = 3600.0
-        self.recusar = set()      # ids de registro que o servidor recusa (campo inválido)
-        self._janelas = {}        # limite de uso: chave → (abertura, contagem)
+        self.recusar = set()  # ids de registro que o servidor recusa (campo inválido)
+        self._janelas = {}  # limite de uso: chave → (abertura, contagem)
 
     # ----------------------------------------------------------
     # O lugar de requests.Session.request
@@ -86,15 +86,14 @@ class ServidorFalso:
             rota = self._ROTAS.get((metodo.upper(), caminho))
             if rota is None:
                 return Resposta(404, {"detail": f"Rota não encontrada: {caminho}"})
-            return rota(self, cabecalhos.get("Authorization", ""), corpo or {},
-                        kwargs.get("params") or {})
+            return rota(self, cabecalhos.get("Authorization", ""), corpo or {}, kwargs.get("params") or {})
 
     # ----------------------------------------------------------
     # Peças internas
     # ----------------------------------------------------------
     @property
     def hora(self):
-        return datetime.now(timezone.utc)
+        return datetime.now(UTC)
 
     def _agora(self):
         return {"server_time": self.hora.isoformat()}
@@ -136,8 +135,12 @@ class ServidorFalso:
 
     @staticmethod
     def _publica(conta):
-        return {"id": conta["id"], "name": conta["name"], "email": conta["email"],
-                "email_verified": conta["email_verified"]}
+        return {
+            "id": conta["id"],
+            "name": conta["name"],
+            "email": conta["email"],
+            "email_verified": conta["email_verified"],
+        }
 
     def _novo_codigo(self, email, fim):
         codigo = f"{secrets.randbelow(1000000):06d}"
@@ -182,8 +185,7 @@ class ServidorFalso:
                 return self._estourou(espera)
             if erros:
                 return Resposta(400, erros)
-            conta = {"id": self._proximo_id, "name": nome, "email": email,
-                     "senha": senha, "email_verified": False}
+            conta = {"id": self._proximo_id, "name": nome, "email": email, "senha": senha, "email_verified": False}
             self._proximo_id += 1
             self.contas[email] = conta
             self.plantel.setdefault(email, {"registros": {}, "log": [], "seq": 0})
@@ -328,7 +330,7 @@ class ServidorFalso:
         try:
             carimbo = datetime.fromisoformat(registro["updated_at"])
             if carimbo.tzinfo is None:
-                carimbo = carimbo.replace(tzinfo=timezone.utc)
+                carimbo = carimbo.replace(tzinfo=UTC)
         except (KeyError, ValueError, TypeError):
             return "invalid"
         if carimbo > self.hora + timedelta(minutes=5):
@@ -359,12 +361,19 @@ class ServidorFalso:
                 if resultado == "invalid":
                     invalid.append({"id": registro.get("id"), "reason": "invalid_updated_at"})
                 elif resultado == "stale":
-                    stale.append(dict(self._dados_de(email)["registros"][
-                        (registro["entity"], registro["id"])]))
+                    stale.append(dict(self._dados_de(email)["registros"][(registro["entity"], registro["id"])]))
                 else:
                     aplicados.append(registro["id"])
-        return Resposta(200, {"applied": aplicados, "stale": stale, "invalid": invalid,
-                              "next_seq": self._dados_de(email)["seq"], **self._agora()})
+        return Resposta(
+            200,
+            {
+                "applied": aplicados,
+                "stale": stale,
+                "invalid": invalid,
+                "next_seq": self._dados_de(email)["seq"],
+                **self._agora(),
+            },
+        )
 
     def _pull(self, auth, corpo, params):
         conta = self._conta_do(auth)
@@ -376,8 +385,7 @@ class ServidorFalso:
             limite = int(params.get("limit") or 500)
             pagina = [dict(registro) for seq, registro in dados["log"] if seq > desde][:limite]
             fim = pagina[-1]["seq"] if pagina else desde
-            return Resposta(200, {"records": pagina, "next_seq": fim,
-                                  "has_more": dados["seq"] > fim, **self._agora()})
+            return Resposta(200, {"records": pagina, "next_seq": fim, "has_more": dados["seq"] > fim, **self._agora()})
 
     @staticmethod
     def _health(auth, corpo, params):
@@ -403,13 +411,17 @@ class ServidorFalso:
     # ----------------------------------------------------------
     # O que os testes pedem ao "servidor"
     # ----------------------------------------------------------
-    def criar_conta(self, email="criador@teste.com", senha=SENHA, nome="Criador Teste",
-                    verificada=True):
+    def criar_conta(self, email="criador@teste.com", senha=SENHA, nome="Criador Teste", verificada=True):
         """Uma conta que já existe (criada antes, noutro aparelho)."""
         with self._lock:
             if email not in self.contas:
-                self.contas[email] = {"id": self._proximo_id, "name": nome, "email": email,
-                                      "senha": senha, "email_verified": verificada}
+                self.contas[email] = {
+                    "id": self._proximo_id,
+                    "name": nome,
+                    "email": email,
+                    "senha": senha,
+                    "email_verified": verificada,
+                }
                 self._proximo_id += 1
                 self.plantel.setdefault(email, {"registros": {}, "log": [], "seq": 0})
             return self.contas[email]
@@ -421,16 +433,21 @@ class ServidorFalso:
     def registros_de(self, email="criador@teste.com", entity=None):
         """Registros vivos de uma conta no servidor."""
         with self._lock:
-            vivos = [dict(r) for (_e, _i), r in self._dados_de(email)["registros"].items()
-                     if not r.get("deleted") and (entity is None or r["entity"] == entity)]
+            vivos = [
+                dict(r)
+                for (_e, _i), r in self._dados_de(email)["registros"].items()
+                if not r.get("deleted") and (entity is None or r["entity"] == entity)
+            ]
         return sorted(vivos, key=lambda r: r.get("anilha") or r.get("gaiola") or "")
 
     def marcas_de(self, email="criador@teste.com"):
         """Anilhas/gaiolas dos registros que só existem como marca de exclusão."""
         with self._lock:
             return sorted(
-                (r.get("anilha") or r.get("gaiola") or "") for (_e, _i), r in
-                self._dados_de(email)["registros"].items() if r.get("deleted"))
+                (r.get("anilha") or r.get("gaiola") or "")
+                for (_e, _i), r in self._dados_de(email)["registros"].items()
+                if r.get("deleted")
+            )
 
     def outra_alteracao(self, email, registro):
         """O que um segundo aparelho salvou e já está no servidor."""
@@ -457,8 +474,7 @@ class ServidorFalso:
     def passar_tempo(self, segundos):
         """O relógio anda: fecha as janelas de limite de uso e vence tokens."""
         with self._lock:
-            self._janelas = {k: (abertura - segundos, contagem)
-                             for k, (abertura, contagem) in self._janelas.items()}
+            self._janelas = {k: (abertura - segundos, contagem) for k, (abertura, contagem) in self._janelas.items()}
             for dado in self.access.values():
                 dado[1] -= segundos
 

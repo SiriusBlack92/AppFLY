@@ -83,8 +83,7 @@ def linhas(ave_id, obter_ave, geracoes=GERACOES):
     return niveis
 
 
-def posicoes_arvore(raiz, largura_no=120, altura_no=52, espaco_x=30, espaco_y=10,
-                    margem=16, altura_minima=0) -> dict:
+def posicoes_arvore(raiz, largura_no=120, altura_no=52, espaco_x=30, espaco_y=10, margem=16, altura_minima=0) -> dict:
     """Onde cada nó fica na árvore e as ligações entre a ave e seus pais.
 
     A ave fica à esquerda e cada geração de ancestrais vira uma coluna à
@@ -96,8 +95,8 @@ def posicoes_arvore(raiz, largura_no=120, altura_no=52, espaco_x=30, espaco_y=10
     ave aos pais. Árvore menor que `altura_minima` vem centrada na altura.
     """
     nos, ligacoes = [], []
-    folhas = [0]       # contador de "vagas" verticais já usadas
-    colocados = {}     # id do nó → (x, y)
+    folhas = [0]  # contador de "vagas" verticais já usadas
+    colocados = {}  # id do nó → (x, y)
 
     def _visitar(no, nivel):
         pais = [pai for pai in no["pais"] if pai]

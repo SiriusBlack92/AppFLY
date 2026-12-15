@@ -7,6 +7,7 @@ teste. Aceita as mesmas opções:
   python app/tools/run_tests.py --servidor    inclui a suíte do servidor Django
   python app/tools/run_tests.py --build       inclui o build de validação do APK
 """
+
 import sys
 from pathlib import Path
 

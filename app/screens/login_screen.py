@@ -1,27 +1,36 @@
 # ============================================================
 # screens/login_screen.py — Tela de Login (identidade Spectrum)
 # ------------------------------------------------------------
-# Entrada com e-mail e senha. O main.py entrega os callbacks:
-#   • on_login(email, senha) — autentica e troca de tela; devolve uma
-#       mensagem (str) ou levanta APIError se for recusado;
+# Entrada com e-mail e senha. O fluxo (fluxo/entrada.py) entrega os callbacks:
+#   • on_login(email, senha) — autentica e troca de tela; levanta APIError
+#       se for recusado (e-mail ou senha errada marca o próprio campo);
 #   • on_register() / on_recover() / on_privacidade() — criar conta,
-#       recuperar senha e abrir a Política de Privacidade.
+#       recuperar senha e abrir a Política de Privacidade;
+#   • on_diagnostico() — abre o Diagnóstico, que funciona até sem conta.
+# `mensagem` é um aviso vindo de fora (sessão encerrada, conta excluída) e
+# `email_inicial` pré-preenche o e-mail lembrado neste aparelho.
 # Aparece na primeira vez, depois de "Sair" e quando o servidor
 # encerra a sessão. Quem tem sessão salva abre direto o painel.
 # ============================================================
-import flet as ft
 import threading
 
-from services import diagnostico, ui
-from services.api_client import api, APIError
+import flet as ft
 from components.loading import snack_error
-from config import (APP_NAME, APP_SUBTITLE, APP_VERSION, COLOR_BG, COLOR_TEXT,
-                    COLOR_VIOLET, COLOR_WHITE, COLOR_SURFACE)
+from config import APP_NAME, APP_SUBTITLE, APP_VERSION, COLOR_BG, COLOR_SURFACE, COLOR_TEXT, COLOR_VIOLET, COLOR_WHITE
+from services import diagnostico, ui
+from services.api_client import APIError, api
 
 
-def LoginScreen(page: ft.Page, on_login, on_register, on_recover, on_privacidade=None,
-                mensagem: str = None, email_inicial: str = "",
-                on_diagnostico=None) -> ft.Container:
+def LoginScreen(
+    page: ft.Page,
+    on_login,
+    on_register,
+    on_recover,
+    on_privacidade=None,
+    mensagem: str = None,
+    email_inicial: str = "",
+    on_diagnostico=None,
+) -> ft.Container:
     email_field = ft.TextField(
         label="E-mail",
         prefix_icon=ft.Icons.MAIL_OUTLINED,
@@ -55,8 +64,7 @@ def LoginScreen(page: ft.Page, on_login, on_register, on_recover, on_privacidade
         stroke_width=3,
     )
 
-    card_titulo = ft.Text("Acesse com suas credenciais", size=15,
-                          weight=ft.FontWeight.BOLD, color=COLOR_TEXT)
+    card_titulo = ft.Text("Acesse com suas credenciais", size=15, weight=ft.FontWeight.BOLD, color=COLOR_TEXT)
 
     btn_text = ft.Text("Entrar", color=COLOR_WHITE, size=15, weight=ft.FontWeight.BOLD)
 
@@ -86,8 +94,9 @@ def LoginScreen(page: ft.Page, on_login, on_register, on_recover, on_privacidade
         def _run():
             with diagnostico.no_contexto(marcado):
                 try:
-                    resultado = on_login(email, senha)
-                    erro = resultado if isinstance(resultado, str) else None
+                    # Recusa vira APIError; em sucesso o main já trocou de tela.
+                    on_login(email, senha)
+                    erro = None
                 except APIError as err:
                     erro = err.message
                     # Senha digitada errada: marca o campo, sem apagar o que foi digitado.
@@ -142,17 +151,27 @@ def LoginScreen(page: ft.Page, on_login, on_register, on_recover, on_privacidade
                 border=ft.border.all(1, "#EF4444"),
                 border_radius=ft.border_radius.all(12),
                 padding=ft.padding.symmetric(horizontal=14, vertical=10),
-                content=ft.Row([
-                    ft.Icon(ft.Icons.WIFI_OFF, size=18, color="#B91C1C"),
-                    ft.Column([
-                        ft.Text("Sem internet", size=13,
-                                weight=ft.FontWeight.W_700, color="#7F1D1D"),
-                        ft.Text("Entrar numa conta exige conexão. Se você já usa "
-                                "este aparelho, feche e abra o app de novo: sua "
-                                "sessão continua valendo.",
-                                size=11.5, color="#991B1B"),
-                    ], spacing=2, expand=True),
-                ], spacing=10, vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                content=ft.Row(
+                    [
+                        ft.Icon(ft.Icons.WIFI_OFF, size=18, color="#B91C1C"),
+                        ft.Column(
+                            [
+                                ft.Text("Sem internet", size=13, weight=ft.FontWeight.W_700, color="#7F1D1D"),
+                                ft.Text(
+                                    "Entrar numa conta exige conexão. Se você já usa "
+                                    "este aparelho, feche e abra o app de novo: sua "
+                                    "sessão continua valendo.",
+                                    size=11.5,
+                                    color="#991B1B",
+                                ),
+                            ],
+                            spacing=2,
+                            expand=True,
+                        ),
+                    ],
+                    spacing=10,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                ),
             )
             offline_banner.visible = True
             page.update()
@@ -169,10 +188,14 @@ def LoginScreen(page: ft.Page, on_login, on_register, on_recover, on_privacidade
             border=ft.border.all(1, "#2563EB"),
             border_radius=ft.border_radius.all(12),
             padding=ft.padding.symmetric(horizontal=14, vertical=10),
-            content=ft.Row([
-                ft.Icon(ft.Icons.INFO_OUTLINE, size=18, color="#1E40AF"),
-                ft.Text(mensagem, size=12.5, color="#1E3A8A", expand=True),
-            ], spacing=10, vertical_alignment=ft.CrossAxisAlignment.START),
+            content=ft.Row(
+                [
+                    ft.Icon(ft.Icons.INFO_OUTLINE, size=18, color="#1E40AF"),
+                    ft.Text(mensagem, size=12.5, color="#1E3A8A", expand=True),
+                ],
+                spacing=10,
+                vertical_alignment=ft.CrossAxisAlignment.START,
+            ),
         )
         aviso_banner.visible = True
 
@@ -185,11 +208,9 @@ def LoginScreen(page: ft.Page, on_login, on_register, on_recover, on_privacidade
 
     links = ft.Row(
         controls=[
-            ft.TextButton("Criar conta", style=_estilo_link(),
-                          on_click=lambda e: on_register()),
+            ft.TextButton("Criar conta", style=_estilo_link(), on_click=lambda e: on_register()),
             ft.Container(width=8),
-            ft.TextButton("Esqueci a senha", style=_estilo_link(),
-                          on_click=lambda e: on_recover()),
+            ft.TextButton("Esqueci a senha", style=_estilo_link(), on_click=lambda e: on_recover()),
         ],
         alignment=ft.MainAxisAlignment.CENTER,
         spacing=4,
@@ -199,13 +220,12 @@ def LoginScreen(page: ft.Page, on_login, on_register, on_recover, on_privacidade
     # Diagnóstico (um erro antes de entrar também precisa poder ser visto).
     rodape_links = []
     if on_privacidade:
-        rodape_links.append(ft.TextButton(
-            "Política de Privacidade", style=_estilo_link(), on_click=lambda e: _privacidade()))
+        rodape_links.append(
+            ft.TextButton("Política de Privacidade", style=_estilo_link(), on_click=lambda e: _privacidade())
+        )
     if on_diagnostico:
-        rodape_links.append(ft.TextButton(
-            "Diagnóstico", style=_estilo_link(), on_click=lambda e: on_diagnostico()))
-    rodape = ([ft.Row(rodape_links, alignment=ft.MainAxisAlignment.CENTER, spacing=4,
-                      wrap=True)] if rodape_links else [])
+        rodape_links.append(ft.TextButton("Diagnóstico", style=_estilo_link(), on_click=lambda e: on_diagnostico()))
+    rodape = [ft.Row(rodape_links, alignment=ft.MainAxisAlignment.CENTER, spacing=4, wrap=True)] if rodape_links else []
 
     login_view = ft.Container(
         expand=True,
@@ -229,69 +249,69 @@ def LoginScreen(page: ft.Page, on_login, on_register, on_recover, on_privacidade
                         scroll=ft.ScrollMode.AUTO,
                         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                         controls=[
-                        # Logo do app (também é o ícone do launcher)
-                        ft.Container(
-                            width=112,
-                            height=112,
-                            border_radius=ft.border_radius.all(26),
-                            clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
-                            shadow=ft.BoxShadow(blur_radius=24, color="#667C3AED"),
-                            content=ft.Image(
-                                src="icon.png",
-                                fit=ft.BoxFit.COVER,
+                            # Logo do app (também é o ícone do launcher)
+                            ft.Container(
                                 width=112,
                                 height=112,
+                                border_radius=ft.border_radius.all(26),
+                                clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+                                shadow=ft.BoxShadow(blur_radius=24, color="#667C3AED"),
+                                content=ft.Image(
+                                    src="icon.png",
+                                    fit=ft.BoxFit.COVER,
+                                    width=112,
+                                    height=112,
+                                ),
                             ),
-                        ),
-                        ft.Container(height=16),
-                        ft.Text(
-                            APP_NAME,
-                            size=24,
-                            weight=ft.FontWeight.BOLD,
-                            color=COLOR_WHITE,
-                        ),
-                        ft.Text(
-                            APP_SUBTITLE,
-                            size=13,
-                            color="#9CA3AF",
-                            text_align=ft.TextAlign.CENTER,
-                        ),
-                        ft.Container(height=20),
-                        # Avisos do main.py e de falta de conexão (quando houver)
-                        ft.Container(width=340, content=aviso_banner),
-                        ft.Container(width=340, content=offline_banner),
-                        # Card de credenciais
-                        ft.Container(
-                            width=340,
-                            border_radius=ft.border_radius.all(20),
-                            bgcolor=COLOR_WHITE,
-                            padding=ft.padding.all(26),
-                            shadow=ft.BoxShadow(blur_radius=24, color="#40000000"),
-                            content=ft.Column(
-                                spacing=16,
-                                controls=[
-                                    card_titulo,
-                                    email_field,
-                                    password_field,
-                                    login_btn,
-                                    links,
-                                ],
+                            ft.Container(height=16),
+                            ft.Text(
+                                APP_NAME,
+                                size=24,
+                                weight=ft.FontWeight.BOLD,
+                                color=COLOR_WHITE,
                             ),
-                        ),
-                        ft.Container(height=20),
-                        ft.Text(
-                            "Seu plantel sempre com você",
-                            size=11,
-                            color="#9CA3AF",
-                            text_align=ft.TextAlign.CENTER,
-                        ),
-                        *rodape,
-                        ft.Text(
-                            f"Versão {APP_VERSION}",
-                            size=10,
-                            color="#6B7280",
-                            text_align=ft.TextAlign.CENTER,
-                        ),
+                            ft.Text(
+                                APP_SUBTITLE,
+                                size=13,
+                                color="#9CA3AF",
+                                text_align=ft.TextAlign.CENTER,
+                            ),
+                            ft.Container(height=20),
+                            # Avisos do main.py e de falta de conexão (quando houver)
+                            ft.Container(width=340, content=aviso_banner),
+                            ft.Container(width=340, content=offline_banner),
+                            # Card de credenciais
+                            ft.Container(
+                                width=340,
+                                border_radius=ft.border_radius.all(20),
+                                bgcolor=COLOR_WHITE,
+                                padding=ft.padding.all(26),
+                                shadow=ft.BoxShadow(blur_radius=24, color="#40000000"),
+                                content=ft.Column(
+                                    spacing=16,
+                                    controls=[
+                                        card_titulo,
+                                        email_field,
+                                        password_field,
+                                        login_btn,
+                                        links,
+                                    ],
+                                ),
+                            ),
+                            ft.Container(height=20),
+                            ft.Text(
+                                "Seu plantel sempre com você",
+                                size=11,
+                                color="#9CA3AF",
+                                text_align=ft.TextAlign.CENTER,
+                            ),
+                            *rodape,
+                            ft.Text(
+                                f"Versão {APP_VERSION}",
+                                size=10,
+                                color="#6B7280",
+                                text_align=ft.TextAlign.CENTER,
+                            ),
                         ],
                     ),
                 ),

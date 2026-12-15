@@ -7,9 +7,7 @@
 #   • on_salvar(dados) — grava no plantel e agenda o envio.
 # ============================================================
 import flet as ft
-
-from components.form import (BotaoPrimario, aviso, campo, cartao, limpar_erros,
-                             rodar_acao, tela_fluxo, titulo_cartao)
+from components.form import BotaoPrimario, aviso, campo, cartao, limpar_erros, rodar_acao, tela_fluxo, titulo_cartao
 from components.loading import snack_success
 from services import domain
 from services.api_client import APIError
@@ -33,8 +31,7 @@ def ProfileScreen(page: ft.Page, preferencias: dict, on_salvar, on_voltar) -> ft
         extras = {}
         if nome in ("sigla_anilha", "numero_criador"):
             extras = dict(autocorrect=False, capitalization=ft.TextCapitalization.CHARACTERS)
-        campos[nome] = campo(rotulo, dica=_DICAS.get(nome, ""),
-                             inicial=(preferencias or {}).get(nome) or "", **extras)
+        campos[nome] = campo(rotulo, dica=_DICAS.get(nome, ""), inicial=(preferencias or {}).get(nome) or "", **extras)
 
     def _salvar(e=None):
         limpar_erros(*campos.values())
@@ -54,7 +51,7 @@ def ProfileScreen(page: ft.Page, preferencias: dict, on_salvar, on_voltar) -> ft
             try:
                 return on_salvar(dados)
             except domain.ValidationError as exc:
-                raise APIError("Confira os campos informados.", campos=exc.erros)
+                raise APIError("Confira os campos informados.", campos=exc.erros) from exc
 
         def _pronto(_):
             snack_success(page, "Perfil do criador salvo.")
@@ -65,15 +62,19 @@ def ProfileScreen(page: ft.Page, preferencias: dict, on_salvar, on_voltar) -> ft
     botao = BotaoPrimario("Salvar", _salvar)
 
     return tela_fluxo(
-        page, "Perfil do criador", "Identidade nos relatórios e nas anilhas",
+        page,
+        "Perfil do criador",
+        "Identidade nos relatórios e nas anilhas",
         cartao(
             *titulo_cartao("Dados do criador"),
             *[campos[nome] for nome in _ROTULOS],
             botao.controle,
         ),
-        aviso("Estes dados aparecem no cabeçalho do pedigree em PDF. A sigla e o "
-              "número do criador são usados para sugerir a próxima anilha quando "
-              "você registra filhotes.",
-              icone=ft.Icons.INFO_OUTLINE),
+        aviso(
+            "Estes dados aparecem no cabeçalho do pedigree em PDF. A sigla e o "
+            "número do criador são usados para sugerir a próxima anilha quando "
+            "você registra filhotes.",
+            icone=ft.Icons.INFO_OUTLINE,
+        ),
         on_voltar=on_voltar,
     )

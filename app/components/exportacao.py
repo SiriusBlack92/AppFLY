@@ -7,9 +7,10 @@
 # (Consulta) e pela ficha de anotações (Reprodução).
 # ============================================================
 import flet as ft
+from config import COLOR_SNACK_SUCCESS, COLOR_SURFACE, COLOR_WHITE
+from services import diagnostico
 
 from components.loading import snack_success
-from services import diagnostico
 
 TIPO_PDF = "application/pdf"
 
@@ -26,20 +27,30 @@ def _seletor(page) -> ft.FilePicker:
 
 
 async def _compartilhar(nome: str, conteudo: bytes, titulo: str) -> None:
-    await ft.Share().share_files(
-        [ft.ShareFile(name=nome, data=conteudo, mime_type=TIPO_PDF)], title=titulo)
+    await ft.Share().share_files([ft.ShareFile(name=nome, data=conteudo, mime_type=TIPO_PDF)], title=titulo)
 
 
 async def _salvar(page, nome: str, conteudo: bytes, titulo: str):
     """Devolve o caminho escolhido, ou None se o criador desistiu."""
     return await _seletor(page).save_file(
-        dialog_title=titulo, file_name=nome,
-        file_type=ft.FilePickerFileType.CUSTOM, allowed_extensions=["pdf"],
-        src_bytes=conteudo)   # com os bytes em mãos, o Flet grava no lugar escolhido
+        dialog_title=titulo,
+        file_name=nome,
+        file_type=ft.FilePickerFileType.CUSTOM,
+        allowed_extensions=["pdf"],
+        src_bytes=conteudo,
+    )  # com os bytes em mãos, o Flet grava no lugar escolhido
 
 
-def abrir_exportacao(page, nome: str, conteudo: bytes, titulo: str, o_que: str = "PDF",
-                     artigo: str = "o", pronto: str = None, salvo: str = None):
+def abrir_exportacao(
+    page,
+    nome: str,
+    conteudo: bytes,
+    titulo: str,
+    o_que: str = "PDF",
+    artigo: str = "o",
+    pronto: str = None,
+    salvo: str = None,
+):
     """Diálogo que aparece depois que o arquivo está pronto: Compartilhar,
     Salvar no aparelho ou Fechar. `o_que` nomeia o documento nas mensagens
     (“pedigree”, “ficha de anotações”) e `artigo` o seu gênero (“o”, “a”),
@@ -53,8 +64,9 @@ def abrir_exportacao(page, nome: str, conteudo: bytes, titulo: str, o_que: str =
         salvo = salvo or f"{o_que.capitalize()} salvo."
     texto = ft.Text(pronto, size=13.5, color="#E5E7EB")
     botao_compartilhar = ft.TextButton("Compartilhar", icon=ft.Icons.SHARE_OUTLINED)
-    botao_salvar = ft.TextButton("Salvar no aparelho", icon=ft.Icons.SAVE_OUTLINED,
-                                 style=ft.ButtonStyle(color="#43A047"))
+    botao_salvar = ft.TextButton(
+        "Salvar no aparelho", icon=ft.Icons.SAVE_OUTLINED, style=ft.ButtonStyle(color=COLOR_SNACK_SUCCESS)
+    )
 
     def aberto():
         return estado["aberto"]
@@ -96,13 +108,15 @@ def abrir_exportacao(page, nome: str, conteudo: bytes, titulo: str, o_que: str =
     botao_salvar.on_click = salvar
     dialog = ft.AlertDialog(
         modal=True,
-        title=ft.Text(titulo, color="#FFFFFF", weight=ft.FontWeight.BOLD),
-        bgcolor="#1F2937",
-        content=ft.Container(width=290, content=ft.Column(
-            [texto, ft.Row([botao_compartilhar, botao_salvar], wrap=True, spacing=4)],
-            tight=True, spacing=12)),
-        actions=[ft.TextButton("Fechar", style=ft.ButtonStyle(color="#E5E7EB"),
-                               on_click=fechar)],
+        title=ft.Text(titulo, color=COLOR_WHITE, weight=ft.FontWeight.BOLD),
+        bgcolor=COLOR_SURFACE,
+        content=ft.Container(
+            width=290,
+            content=ft.Column(
+                [texto, ft.Row([botao_compartilhar, botao_salvar], wrap=True, spacing=4)], tight=True, spacing=12
+            ),
+        ),
+        actions=[ft.TextButton("Fechar", style=ft.ButtonStyle(color="#E5E7EB"), on_click=fechar)],
     )
     page.open(dialog)
     return dialog

@@ -5,13 +5,14 @@ dados cifrados ficam ilegíveis. Como tudo volta do servidor no próximo
 login, a pasta antiga é preservada à parte (nunca apagada) e o app segue
 com uma chave nova, em vez de bloquear o criador fora do próprio plantel.
 """
+
 import base64
 import os
 import time
 from pathlib import Path
 
-from services.data_paths import DATA_DIR
 from services import crypto
+from services.data_paths import DATA_DIR
 
 
 def _has_encrypted_data(root=None) -> bool:
@@ -53,9 +54,15 @@ def _windows_key() -> bytes:
         kernel.LocalFree.argtypes = [ctypes.c_void_p]
         kernel.LocalFree.restype = ctypes.c_void_p
         fn = dll.CryptUnprotectData if decrypt else dll.CryptProtectData
-        fn.argtypes = [ctypes.POINTER(Blob), ctypes.c_void_p, ctypes.c_void_p,
-                       ctypes.c_void_p, ctypes.c_void_p, wintypes.DWORD,
-                       ctypes.POINTER(Blob)]
+        fn.argtypes = [
+            ctypes.POINTER(Blob),
+            ctypes.c_void_p,
+            ctypes.c_void_p,
+            ctypes.c_void_p,
+            ctypes.c_void_p,
+            wintypes.DWORD,
+            ctypes.POINTER(Blob),
+        ]
         fn.restype = wintypes.BOOL
         if not fn(ctypes.byref(source), None, None, None, None, 1, ctypes.byref(result)):
             raise ctypes.WinError(ctypes.get_last_error())
@@ -87,6 +94,7 @@ async def _android_key(page) -> bytes:
     if not (os.environ.get("ANDROID_ROOT") or str(page.platform).lower().endswith("ios")):
         raise LookupError
     from appfly_local_auth import AppflyLocalAuth
+
     service = AppflyLocalAuth()
     encoded = await service.storage_key(allow_create=not _has_encrypted_data())
     if not isinstance(encoded, str) or encoded.startswith("error:"):
@@ -102,6 +110,7 @@ async def initialize(page):
                 key = await _android_key(page)
             elif os.name == "nt":
                 import asyncio
+
                 key = await asyncio.to_thread(_windows_key)
             else:
                 raise RuntimeError("Armazenamento seguro indisponível nesta plataforma.")

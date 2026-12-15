@@ -103,7 +103,8 @@ Na raiz do projeto:
 .venv/Scripts/python.exe app/tools/run_tests.py --build          # inclui o build do APK de teste (demora)
 .venv/Scripts/python.exe app/tools/run_tests.py --mapa           # só gera docs/VIAS-PONTA-A-PONTA.md
 .venv/Scripts/python.exe app/tools/checa_flet_api.py             # AST x API real do Flet
-.venv/Scripts/python.exe -m pyflakes app/main.py app/config.py app/services app/screens app/components
+ruff check app                                                    # análise estática (configuração em ruff.toml)
+ruff format --check app                                           # formatação
 .venv/Scripts/python.exe prova_cliente\rodar.py                 # botão Voltar e árvore no cliente Flutter real (Dart)
 ```
 
@@ -111,8 +112,9 @@ No `--build`, a variável de ambiente `APPFLY_SERVIDOR` faz o APK de teste sair
 apontando para o servidor da rede (por exemplo `192.168.15.8`).
 
 Os testes usam diretórios próprios e bloqueiam qualquer requisição real.
-Rode os três últimos comandos depois de qualquer mudança: um parâmetro inválido do
-Flet só estoura quando a tela é montada no aparelho.
+Rode o `checa_flet_api`, os dois comandos do `ruff` e a `prova_cliente` depois de
+qualquer mudança: um parâmetro inválido do Flet só estoura quando a tela é montada
+no aparelho, e o `ruff` deve passar sem apontar nada.
 
 ### Vias de ponta a ponta
 
@@ -196,6 +198,9 @@ senha nem dados do plantel.
 - O build confere o manifesto final antes de entregar: sem backup dos dados, sem
   Android TV, sem permissões além das previstas e `http://` só no APK de teste.
 - O build não publica nada.
+- As ferramentas são lidas de onde já estão nesta máquina (Flutter em `C:\src`,
+  Android SDK e JDK na pasta do usuário) e nunca são alteradas. Para apontar para
+  outro lugar, defina `APPFLY_FLUTTER_SDK`, `APPFLY_ANDROID_SDK` ou `APPFLY_JDK`.
 
 ## Estrutura
 
@@ -205,7 +210,10 @@ AppFLY/
 ├── prova_cliente/                    # provas no cliente Flutter real (Dart): botão Voltar e árvore
 ├── docs/                             # mapa de vias (gerado por testar_vias.py --mapa)
 └── app/
-    ├── main.py      # entrada; telas, navegação (troca de tela, pilha, voltar) e ciclo de vida
+    ├── main.py      # entrada: só compõe as partes do fluxo e dá o arranque
+    ├── fluxo/       # o que era tudo dentro do main(): conta, navegação, telas,
+    │                # sincronização, escritas do plantel e sair — cada um monta
+    │                # suas funções sobre o mesmo estado (`ctx`)
     ├── config.py    # versão, URLs, paleta Spectrum, rótulos do domínio
     ├── components/
     │   ├── shell.py             # cabeçalho padrão, barra inferior e diálogo Conta
@@ -238,3 +246,9 @@ AppFLY/
 1. Offline-first: falta de conexão nunca trava o trabalho no canaril.
 2. A conta e os dados de cada criador são isolados por conta no aparelho.
 3. Comunicação e documentação em português do Brasil.
+4. Código em português também (o domínio é do criador: `ave`, `acasalamento`,
+   `salvar_ave`), com nomes da paleta na família `COLOR_*`. O `main.py` não guarda
+   lógica: uma função nova do fluxo vai para o módulo de `fluxo/` que cuida daquele
+   assunto; o estado compartilhado entre eles é o `ctx`.
+5. Erro que o app engole de propósito diz isso num comentário; os demais são
+   registrados no Diagnóstico (`services/diagnostico.py`).

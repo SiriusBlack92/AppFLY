@@ -8,27 +8,33 @@
 #   • on_usar_senha() — encerra a sessão e vai para a entrada.
 # ============================================================
 import flet as ft
-
-from config import APP_NAME, COLOR_SURFACE, COLOR_WHITE
 from components.form import link
+from config import APP_NAME, COLOR_SURFACE, COLOR_WHITE
 
 
 def LockScreen(page: ft.Page, on_desbloquear, on_usar_senha) -> ft.Container:
     anel = ft.Container(
-        width=96, height=96, border_radius=48, bgcolor="#374151",
+        width=96,
+        height=96,
+        border_radius=48,
+        bgcolor="#374151",
         alignment=ft.alignment.center,
         content=ft.Icon(ft.Icons.LOCK_OUTLINE, size=44, color="#C4B5FD"),
     )
 
     def _pedir_digital(e=None):
         from services import biometria
+
         biometria.autenticar(
             page,
             on_ok=on_desbloquear,
-            on_falha=lambda msg: page.open(ft.SnackBar(
-                content=ft.Text(msg or "Digital não reconhecida. Tente de novo.",
-                                color=COLOR_WHITE),
-                bgcolor="#E53935", duration=3000)),
+            on_falha=lambda msg: page.open(
+                ft.SnackBar(
+                    content=ft.Text(msg or "Digital não reconhecida. Tente de novo.", color=COLOR_WHITE),
+                    bgcolor="#E53935",
+                    duration=3000,
+                )
+            ),
         )
 
     desbloquear = ft.Container(
@@ -36,16 +42,19 @@ def LockScreen(page: ft.Page, on_desbloquear, on_usar_senha) -> ft.Container:
         width=300,
         border_radius=ft.border_radius.all(14),
         gradient=ft.LinearGradient(
-            begin=ft.alignment.top_left, end=ft.alignment.bottom_right,
+            begin=ft.alignment.top_left,
+            end=ft.alignment.bottom_right,
             colors=["#7C3AED", "#2563EB"],
         ),
         ink=True,
         on_click=_pedir_digital,
         content=ft.Row(
-            [ft.Icon(ft.Icons.FINGERPRINT, size=22, color=COLOR_WHITE),
-             ft.Text("Desbloquear com digital", size=15, weight=ft.FontWeight.BOLD,
-                     color=COLOR_WHITE)],
-            alignment=ft.MainAxisAlignment.CENTER, spacing=10,
+            [
+                ft.Icon(ft.Icons.FINGERPRINT, size=22, color=COLOR_WHITE),
+                ft.Text("Desbloquear com digital", size=15, weight=ft.FontWeight.BOLD, color=COLOR_WHITE),
+            ],
+            alignment=ft.MainAxisAlignment.CENTER,
+            spacing=10,
         ),
     )
 
@@ -61,12 +70,20 @@ def LockScreen(page: ft.Page, on_desbloquear, on_usar_senha) -> ft.Container:
             controls=[
                 anel,
                 ft.Container(height=24),
-                ft.Text(f"{APP_NAME} está bloqueado", size=20,
-                        weight=ft.FontWeight.BOLD, color=COLOR_WHITE,
-                        text_align=ft.TextAlign.CENTER),
+                ft.Text(
+                    f"{APP_NAME} está bloqueado",
+                    size=20,
+                    weight=ft.FontWeight.BOLD,
+                    color=COLOR_WHITE,
+                    text_align=ft.TextAlign.CENTER,
+                ),
                 ft.Container(height=6),
-                ft.Text("Confirme sua digital para ver o seu plantel.",
-                        size=13, color="#9CA3AF", text_align=ft.TextAlign.CENTER),
+                ft.Text(
+                    "Confirme sua digital para ver o seu plantel.",
+                    size=13,
+                    color="#9CA3AF",
+                    text_align=ft.TextAlign.CENTER,
+                ),
                 ft.Container(height=28),
                 desbloquear,
                 ft.Container(height=10),

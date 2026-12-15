@@ -19,12 +19,11 @@
 import hashlib
 import time
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from services import domain
+from services import domain, session_scope
 from services import protected_files as files
-from services import session_scope
 from services.data_paths import DATA_DIR
 
 FORMATO_INSTANTE = "%Y-%m-%dT%H:%M:%S.%f+00:00"
@@ -47,10 +46,10 @@ def normalizar_instante(texto) -> str:
     try:
         instante = datetime.fromisoformat(str(texto).replace("Z", "+00:00"))
     except (ValueError, TypeError):
-        raise ValueError(f"Instante inválido: {texto!r}")
+        raise ValueError(f"Instante inválido: {texto!r}") from None  # o texto diz tudo; a causa não ajuda
     if instante.tzinfo is None:
-        instante = instante.replace(tzinfo=timezone.utc)
-    return instante.astimezone(timezone.utc).strftime(FORMATO_INSTANTE)
+        instante = instante.replace(tzinfo=UTC)
+    return instante.astimezone(UTC).strftime(FORMATO_INSTANTE)
 
 
 def _chave(entity, registro_id) -> str:
@@ -63,7 +62,7 @@ def _instante(texto: str) -> datetime:
     strptime com '+00:00' literal devolve um datetime sem fuso; usado em
     contas, ele seria tratado como hora local (3 horas de erro no Brasil).
     """
-    return datetime.strptime(texto, FORMATO_INSTANTE).replace(tzinfo=timezone.utc)
+    return datetime.strptime(texto, FORMATO_INSTANTE).replace(tzinfo=UTC)
 
 
 def _dividir(chave: str) -> tuple:
@@ -88,7 +87,7 @@ class PlantelStore:
 
     def __init__(self):
         self._dados = None
-        self._dono = None   # conta dona deste plantel: nenhum acesso cruza contas
+        self._dono = None  # conta dona deste plantel: nenhum acesso cruza contas
         # True quando o arquivo local não pôde ser lido e o plantel
         # precisa vir inteiro do servidor.
         self.recuperado = False
@@ -105,8 +104,7 @@ class PlantelStore:
             raise RuntimeError("O plantel ainda não foi carregado.")
         session_scope.check()
         if session_scope.current_owner() != self._dono:
-            raise session_scope.SessionChanged(
-                "A sessão mudou; o plantel da conta anterior foi fechado.")
+            raise session_scope.SessionChanged("A sessão mudou; o plantel da conta anterior foi fechado.")
 
     # ----------------------------------------------------------
     # Carga e gravação
@@ -123,13 +121,12 @@ class PlantelStore:
                 # Ilegível (chave perdida, arquivo corrompido): preserva à
                 # parte e recomeça — o servidor devolve o plantel na
                 # próxima sincronização. Nunca bloqueia o criador fora do app.
-                caminho.with_name(
-                    f"{caminho.stem}-ilegivel-{int(time.time())}{caminho.suffix}"
-                ).write_bytes(caminho.read_bytes())
+                caminho.with_name(f"{caminho.stem}-ilegivel-{int(time.time())}{caminho.suffix}").write_bytes(
+                    caminho.read_bytes()
+                )
                 caminho.unlink()
                 dados, self.recuperado = {}, True
-                print("[STORE] arquivo local ilegível; preservado, plantel virá do servidor",
-                      flush=True)
+                print("[STORE] arquivo local ilegível; preservado, plantel virá do servidor", flush=True)
             self._dono = session_scope.current_owner()
             self._dados = self._estrutura(dados)
             self._publicar_status()
@@ -153,8 +150,9 @@ class PlantelStore:
             "recarimbados": [c for c in dados.get("recarimbados", []) if isinstance(c, str)],
             "substituidos": [s for s in dados.get("substituidos", []) if isinstance(s, dict)],
             # motivo (dado pelo servidor) de cada registro recusado
-            "motivos": {k: v for k, v in (dados.get("motivos") or {}).items()
-                        if isinstance(k, str) and isinstance(v, str)},
+            "motivos": {
+                k: v for k, v in (dados.get("motivos") or {}).items() if isinstance(k, str) and isinstance(v, str)
+            },
             "ultimo_sync": dados.get("ultimo_sync"),
         }
 
@@ -164,12 +162,13 @@ class PlantelStore:
 
     def _publicar_status(self):
         from services import app_state
+
         app_state.set_status(pending=len(self._dados["outbox"]))
 
     def _novo_instante(self, anterior=None) -> str:
         """Agora em UTC pelo relógio do servidor; nunca igual nem anterior
         ao carimbo que está sendo substituído (a edição mais nova vence)."""
-        instante = datetime.now(timezone.utc) + timedelta(seconds=self._dados["offset_relogio"])
+        instante = datetime.now(UTC) + timedelta(seconds=self._dados["offset_relogio"])
         if anterior:
             try:
                 anterior_iso = normalizar_instante(anterior)
@@ -185,8 +184,7 @@ class PlantelStore:
     def _vivos(self, entity) -> list:
         with session_scope.lock:
             self._check()
-            return [dict(r) for r in self._dados["registros"][entity].values()
-                    if not r.get("deleted")]
+            return [dict(r) for r in self._dados["registros"][entity].values() if not r.get("deleted")]
 
     def _pendurar(self, chave):
         if chave not in self._dados["outbox"]:
@@ -238,15 +236,13 @@ class PlantelStore:
         with session_scope.lock:
             self._check()
             registro = self._registro("prefs", ID_PREFS) or {}
-            return {campo: registro.get(campo, padrao)
-                    for campo, padrao in domain.CAMPOS_PREFS.items()}
+            return {campo: registro.get(campo, padrao) for campo, padrao in domain.CAMPOS_PREFS.items()}
 
     def filhos_de(self, ave_id) -> list:
         return [a for a in self.aves() if ave_id in (a.get("pai_id"), a.get("mae_id"))]
 
     def acasalamentos_de(self, ave_id) -> list:
-        return [m for m in self.acasalamentos()
-                if ave_id in (m.get("macho_id"), m.get("femea_id"))]
+        return [m for m in self.acasalamentos() if ave_id in (m.get("macho_id"), m.get("femea_id"))]
 
     def pendentes(self) -> int:
         with session_scope.lock:
@@ -274,8 +270,7 @@ class PlantelStore:
             return [dict(s) for s in self._dados["substituidos"]]
 
     def sugestao_anilha(self, ano: int) -> str:
-        anilha, _prefixo, _numero = domain.proxima_anilha(
-            self.aves(), self.preferencias(), ano)
+        anilha, _prefixo, _numero = domain.proxima_anilha(self.aves(), self.preferencias(), ano)
         return anilha
 
     def sugestoes_de_anilha(self, ano: int, quantidade: int = 1) -> list:
@@ -288,9 +283,13 @@ class PlantelStore:
 
     def _gravar(self, entity, registro_id, campos, salvar=True) -> dict:
         anterior = self._registro(entity, registro_id) or {}
-        registro = {"entity": entity, "id": registro_id,
-                    "updated_at": self._novo_instante(anterior.get("updated_at")),
-                    "deleted": False, **campos}
+        registro = {
+            "entity": entity,
+            "id": registro_id,
+            "updated_at": self._novo_instante(anterior.get("updated_at")),
+            "deleted": False,
+            **campos,
+        }
         self._dados["registros"][entity][registro_id] = registro
         self._pendurar(_chave(entity, registro_id))
         if salvar:
@@ -306,8 +305,7 @@ class PlantelStore:
             self._despendurar(chave)
             return
         registro = self._registro(entity, registro_id) or {"entity": entity, "id": registro_id}
-        registro = dict(registro, deleted=True,
-                        updated_at=self._novo_instante(registro.get("updated_at")))
+        registro = dict(registro, deleted=True, updated_at=self._novo_instante(registro.get("updated_at")))
         self._dados["registros"][entity][registro_id] = registro
         self._pendurar(chave)
 
@@ -382,8 +380,12 @@ class PlantelStore:
             validados, anilhas = [], set()
             for numero, item in enumerate(filhotes, start=1):
                 dados = {k: v for k, v in dict(item).items() if k != "id"}
-                dados.update(pai_id=acasalamento["macho_id"], mae_id=acasalamento["femea_id"],
-                             mating_id=registro_id, entrada_tipo="NASCIMENTO")
+                dados.update(
+                    pai_id=acasalamento["macho_id"],
+                    mae_id=acasalamento["femea_id"],
+                    mating_id=registro_id,
+                    entrada_tipo="NASCIMENTO",
+                )
                 dados.setdefault("data_nascimento", acasalamento.get("data_nascimento") or "")
                 if not dados.get("entrada_data"):
                     dados["entrada_data"] = dados["data_nascimento"]
@@ -391,18 +393,16 @@ class PlantelStore:
                     campos = domain.validar_ave(dados, self.ave, self.aves)
                 except domain.ValidationError as err:
                     raise domain.ValidationError(
-                        {f"{campo}_{numero}": mensagem
-                         for campo, mensagem in err.erros.items()}) from None
+                        {f"{campo}_{numero}": mensagem for campo, mensagem in err.erros.items()}
+                    ) from None
                 chave = (campos["anilha"], campos["ano"])
                 # Nenhum filhote do lote está gravado ainda: a anilha repetida
                 # dentro do próprio lote precisa ser conferida aqui.
                 if chave in anilhas:
-                    raise domain.ValidationError(
-                        {f"anilha_{numero}": "Anilha repetida neste lote"})
+                    raise domain.ValidationError({f"anilha_{numero}": "Anilha repetida neste lote"})
                 anilhas.add(chave)
                 validados.append(campos)
-            criadas = [self._gravar("bird", novo_id(), campos, salvar=False)
-                       for campos in validados]
+            criadas = [self._gravar("bird", novo_id(), campos, salvar=False) for campos in validados]
             self._salvar()
             return criadas
 
@@ -479,7 +479,7 @@ class PlantelStore:
         if pendente and local is not None and local["updated_at"] > limpo["updated_at"]:
             return False
         if pendente and local is not None and local["updated_at"] != limpo["updated_at"]:
-            self._guardar_substituido(local)   # a versão local perdeu; fica guardada
+            self._guardar_substituido(local)  # a versão local perdeu; fica guardada
         if limpo["deleted"]:
             self._dados["registros"][entity].pop(registro_id, None)
             self._despendurar(chave)
@@ -516,10 +516,14 @@ class PlantelStore:
         return False
 
     def _guardar_substituido(self, registro):
-        self._dados["substituidos"].append({
-            "entity": registro["entity"], "id": registro["id"],
-            "registro": dict(registro), "quando": self._novo_instante(),
-        })
+        self._dados["substituidos"].append(
+            {
+                "entity": registro["entity"],
+                "id": registro["id"],
+                "registro": dict(registro),
+                "quando": self._novo_instante(),
+            }
+        )
         del self._dados["substituidos"][:-_MAX_SUBSTITUIDOS]
 
     def restaurar_substituido(self, indice):
@@ -531,9 +535,12 @@ class PlantelStore:
             atual = self._registro(item["entity"], item["id"]) or {}
             campos = {k: v for k, v in antigo.items() if k not in ENVELOPE}
             self._dados["registros"][item["entity"]][item["id"]] = {
-                "entity": item["entity"], "id": item["id"],
+                "entity": item["entity"],
+                "id": item["id"],
                 "updated_at": self._novo_instante(atual.get("updated_at")),
-                "deleted": False, **campos}
+                "deleted": False,
+                **campos,
+            }
             self._pendurar(_chave(item["entity"], item["id"]))
             del self._dados["substituidos"][indice]
             self._salvar()
@@ -555,8 +562,7 @@ class PlantelStore:
                 entity, registro_id = _dividir(chave)
                 registro = self._registro(entity, registro_id)
                 if registro is not None:
-                    saida.append(dict(registro, chave=chave,
-                                      motivo=self._dados["motivos"].get(chave, "")))
+                    saida.append(dict(registro, chave=chave, motivo=self._dados["motivos"].get(chave, "")))
             return saida
 
     def descartar_recusado(self, chave):
@@ -589,8 +595,8 @@ class PlantelStore:
             self._dados["ultimo_sync"] = self._novo_instante()
             files.write(_arquivo(), self._dados)
         from services import app_state
-        app_state.set_status(pending=self.pendentes(),
-                             last_sync_at=time.time())
+
+        app_state.set_status(pending=self.pendentes(), last_sync_at=time.time())
 
     def apagar_local(self):
         """Remove os dados desta conta deste aparelho (o servidor mantém os dele)."""

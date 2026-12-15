@@ -3,6 +3,7 @@
 A chave vem do cofre nativo (services/device_key.py) e nunca é
 persistida em claro. Cada gravação usa um nonce novo.
 """
+
 import base64
 import os
 
@@ -38,7 +39,7 @@ def decifrar_bytes(blob: bytes) -> bytes | None:
             return None
         return AESGCM(_key()).decrypt(blob[4:16], blob[16:], MAGIC_V2)
     except Exception:
-        return None
+        return None  # envelope de outra versão ou adulterado: dado ilegível, não é falha nova
 
 
 def cifrar_texto(texto: str) -> str:
@@ -51,7 +52,7 @@ def decifrar_texto(linha: str) -> str | None:
         claro = decifrar_bytes(base64.b64decode(linha.strip()))
         return claro.decode("utf-8") if claro is not None else None
     except Exception:
-        return None
+        return None  # linha que não é base64 não é envelope nosso
 
 
 def e_cifrado(conteudo: str) -> bool:
@@ -59,7 +60,7 @@ def e_cifrado(conteudo: str) -> bool:
     try:
         return base64.b64decode(conteudo.strip()).startswith(MAGIC_V2)
     except Exception:
-        return False
+        return False  # só interessa: é base64? o conteúdo em si vem depois
 
 
 def restringir_arquivo(path: str):
@@ -67,4 +68,4 @@ def restringir_arquivo(path: str):
     try:
         os.chmod(path, 0o600)
     except Exception:
-        pass
+        pass  # Windows e alguns sistemas de arquivo não têm chmod: ignora

@@ -49,11 +49,14 @@ class SessionStorage:
     # ----------------------------------------------------------
     def save_session(self, user: dict, access: str, refresh: str):
         with _lock:
-            _files.write(SESSION_FILE, {
-                "user": dict(user or {}),
-                "access_token": access or "",
-                "refresh_token": refresh or "",
-            })
+            _files.write(
+                SESSION_FILE,
+                {
+                    "user": dict(user or {}),
+                    "access_token": access or "",
+                    "refresh_token": refresh or "",
+                },
+            )
 
     def load_session(self) -> dict | None:
         """Sessão salva neste aparelho: {"user", "access", "refresh"} ou None."""
@@ -61,8 +64,7 @@ class SessionStorage:
         user = data.get("user")
         if not isinstance(user, dict) or not user.get("email") or not data.get("refresh_token"):
             return None
-        return {"user": dict(user), "access": data.get("access_token") or "",
-                "refresh": data["refresh_token"]}
+        return {"user": dict(user), "access": data.get("access_token") or "", "refresh": data["refresh_token"]}
 
     def save_tokens(self, access: str, refresh: str):
         with _lock:

@@ -16,9 +16,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import _isolated  # noqa: F401 — dados fictícios, rede bloqueada, sessão de teste
-
 import _suitec
-
 from services.api_client import APIError, erro_autenticacao_definitivo
 from services.sync import Resultado
 from services.sync_worker import SyncWorker
@@ -36,6 +34,7 @@ COBERTURA = {
     "test_parar_e_pedir_sem_iniciar": ["S03"],
 }
 
+
 def ok(condicao, mensagem):
     global _verificacoes
     _verificacoes += 1
@@ -45,6 +44,7 @@ def ok(condicao, mensagem):
 
 class Rapido(SyncWorker):
     """Mesmo worker, com tempos curtos para o teste."""
+
     ESPERA_DEBOUNCE = 0.02
     ESPERA_REDE_INICIAL = 0.06
     ESPERA_REDE_MAXIMA = 0.2
@@ -80,26 +80,33 @@ def test_pedidos_juntos_viram_uma_execucao():
 
 def test_pedido_manual_devolve_o_resultado():
     eventos = []
-    worker = Rapido(lambda: Resultado(),
-                    ao_terminar=lambda res, manual: eventos.append(manual))
+    worker = Rapido(lambda: Resultado(), ao_terminar=lambda res, manual: eventos.append(manual))
     worker.iniciar()
     worker.pedir(manual=True)
-    ok(esperar(lambda: len(eventos) == 1) and eventos == [True],
-       "pedido do criador devolve o resultado marcado como manual")
+    ok(
+        esperar(lambda: len(eventos) == 1) and eventos == [True],
+        "pedido do criador devolve o resultado marcado como manual",
+    )
     encerrar(worker)
 
 
 def test_sem_rede_tenta_de_novo_com_espera_crescente():
     tentativas, avisos = [], []
-    acao = lambda: tentativas.append(time.monotonic()) or _sem_rede()
+
+    def acao():
+        tentativas.append(time.monotonic())
+        return _sem_rede()
+
     worker = Rapido(acao, ao_terminar=lambda res, manual: avisos.append(res))
     worker.iniciar()
     worker.pedir(atraso=0)
     ok(esperar(lambda: len(tentativas) >= 3), "volta a tentar sozinho depois de ficar sem rede")
     encerrar(worker)
-    intervalos = [b - a for a, b in zip(tentativas, tentativas[1:])]
-    ok(0.05 <= intervalos[0] < 0.3 and intervalos[1] >= intervalos[0] - 0.01,
-       f"espera cresce entre tentativas ({intervalos[0]:.3f}s, {intervalos[1]:.3f}s)")
+    intervalos = [b - a for a, b in zip(tentativas, tentativas[1:], strict=False)]
+    ok(
+        0.05 <= intervalos[0] < 0.3 and intervalos[1] >= intervalos[0] - 0.01,
+        f"espera cresce entre tentativas ({intervalos[0]:.3f}s, {intervalos[1]:.3f}s)",
+    )
     ok(avisos == [], "falha de rede automática não enche a tela de avisos")
 
     # Pedido manual durante a queda: o resultado (erro) aparece para o criador.
@@ -108,8 +115,10 @@ def test_sem_rede_tenta_de_novo_com_espera_crescente():
     worker = Rapido(acao, ao_terminar=lambda res, manual: avisos.append((manual, res.sem_rede)))
     worker.iniciar()
     worker.pedir(manual=True)
-    ok(esperar(lambda: len(avisos) == 1) and avisos[0] == (True, True),
-       "pedido manual sem rede devolve o erro para a tela")
+    ok(
+        esperar(lambda: len(avisos) == 1) and avisos[0] == (True, True),
+        "pedido manual sem rede devolve o erro para a tela",
+    )
     encerrar(worker)
 
 

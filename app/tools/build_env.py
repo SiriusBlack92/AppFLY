@@ -14,22 +14,33 @@ import os
 from pathlib import Path
 
 BUILD = Path(__file__).resolve().parents[3] / ".build"
-HOME = BUILD / "home"          # "casa" privada dos processos do build
+HOME = BUILD / "home"  # "casa" privada dos processos do build
 FLUTTER = "3.44.8"
 JDK = "17.0.13+11"
 
+# Onde as ferramentas já estão instaladas nesta máquina (só leitura). Para
+# apontar para outro lugar, defina APPFLY_FLUTTER_SDK, APPFLY_ANDROID_SDK ou
+# APPFLY_JDK antes de buildar; sem elas valem os caminhos de sempre.
+FLUTTER_SDK = Path(os.environ.get("APPFLY_FLUTTER_SDK", "C:/src/flutter"))
+ANDROID_SDK = Path(os.environ.get("APPFLY_ANDROID_SDK", Path.home() / "android-sdk"))
+JDK_INSTALADO = Path(os.environ.get("APPFLY_JDK", Path.home() / "java" / JDK))
+
 FERRAMENTAS = (
     # (nome, origem na máquina — só leitura —, destino dentro da home privada)
-    ("Flutter SDK", Path("C:/src/flutter") / FLUTTER, Path("flutter") / FLUTTER),
-    ("Android SDK", Path.home() / "android-sdk", Path("android-sdk")),
-    ("JDK 17", Path.home() / "java" / JDK, Path("java") / JDK),
+    ("Flutter SDK", FLUTTER_SDK / FLUTTER, Path("flutter") / FLUTTER),
+    ("Android SDK", ANDROID_SDK, Path("android-sdk")),
+    ("JDK 17", JDK_INSTALADO, Path("java") / JDK),
 )
 
 PASTAS = (
-    HOME / "AppData" / "Roaming", HOME / "AppData" / "Local",
-    HOME / ".android", HOME / ".flet",
-    BUILD / "caches" / "gradle", BUILD / "caches" / "pub",
-    BUILD / "tmp", BUILD / "logs",
+    HOME / "AppData" / "Roaming",
+    HOME / "AppData" / "Local",
+    HOME / ".android",
+    HOME / ".flet",
+    BUILD / "caches" / "gradle",
+    BUILD / "caches" / "pub",
+    BUILD / "tmp",
+    BUILD / "logs",
 )
 
 
@@ -39,9 +50,11 @@ def preparar_pastas():
 
 
 def ferramentas_prontas() -> bool:
-    return ((HOME / "flutter" / FLUTTER / "bin" / "flutter.bat").exists()
-            and (HOME / "android-sdk" / "platform-tools").exists()
-            and (HOME / "java" / JDK / "bin" / "javac.exe").exists())
+    return (
+        (HOME / "flutter" / FLUTTER / "bin" / "flutter.bat").exists()
+        and (HOME / "android-sdk" / "platform-tools").exists()
+        and (HOME / "java" / JDK / "bin" / "javac.exe").exists()
+    )
 
 
 def ambiente(extras=None) -> dict:
@@ -58,7 +71,7 @@ def ambiente(extras=None) -> dict:
         "USERPROFILE": str(HOME),
         "HOME": str(HOME),
         "HOMEDRIVE": HOME.drive,
-        "HOMEPATH": str(HOME)[len(HOME.drive):],
+        "HOMEPATH": str(HOME)[len(HOME.drive) :],
         "APPDATA": str(HOME / "AppData" / "Roaming"),
         "LOCALAPPDATA": str(HOME / "AppData" / "Local"),
         # Caches do projeto: nada vai para a home real nem para outros projetos.
