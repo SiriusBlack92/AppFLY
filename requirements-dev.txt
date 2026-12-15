@@ -1,0 +1,15 @@
+# Ambiente de desenvolvimento no desktop (python main.py e testes).
+# O app no celular NÃO usa nada daqui: o build lê app/pyproject.toml.
+#
+# flet-web é auto-instalado pelo Flet no primeiro `python main.py`. As versões
+# de fastapi/starlette/uvicorn abaixo são as que funcionam com o Flet 0.86.5:
+# fastapi a partir de 0.168 removeu `openapi_prefix` e quebra a inicialização.
+flet-cli==0.86.5
+flet-web==0.86.5
+fastapi==0.141.1
+starlette==1.6.0
+uvicorn==0.52.4
+pydantic==2.13.4
+anyio==4.14.2
+httpx==0.28.1
+pyflakes==4.1.0

@@ -1,0 +1,27 @@
+# Ambientes e caches Python
+.venv/
+__pycache__/
+*.pyc
+
+# Builds (regeneráveis pelo app/tools/build_release.py)
+app/build/
+*.apk
+*.aab
+# Metadados gerados junto com o APK (trazem o endereço do servidor usado no build)
+*.apk.json
+
+# Dados locais do app em execução: sessão, plantel e conta lembrada
+# (cifrados, mas mesmo assim não sobem). Nada de dados de criador aqui.
+app/data/
+app/data-sem-chave-*/
+
+# Área de testes (o relatório da regressão cai em .test-output/ na raiz)
+.test-output/
+
+# prova_cliente (cliente Flutter de prova): gerados pelo flutter pub get/test
+prova_cliente/build/
+prova_cliente/.flutter-plugins-dependencies
+
+# OS
+.DS_Store
+Thumbs.db

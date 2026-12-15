@@ -1,0 +1,76 @@
+# ============================================================
+# config.py — Identidade Visual Spectrum (AppFLY)
+# ============================================================
+
+# ------------------------------------------------------------
+# Endpoints
+# ------------------------------------------------------------
+# Desenvolvimento aponta para o servidor local (manage.py runserver).
+# O build de release (tools/build_release.py) troca estas linhas
+# pelos endereços de produção antes de empacotar o app.
+API_BASE_URL = "http://127.0.0.1:8000/api/v1"
+PRIVACY_URL = "http://127.0.0.1:8000/privacidade"
+ACCOUNT_DELETION_URL = "http://127.0.0.1:8000/excluir-conta"
+EM_PRODUCAO = False
+
+# Informações do App
+APP_NAME = "AppFLY"
+APP_SUBTITLE = "Controle de Plantel"
+APP_VERSION = "0.1.0"
+
+# ============================================================
+# PALETA DE CORES SPECTRUM (Identidade Visual do Sistema Web)
+# ============================================================
+# Cores de Marca (Spectrum)
+COLOR_VIOLET         = "#7C3AED"   # Violeta Principal
+COLOR_BLUE           = "#2563EB"   # Azul Royal
+COLOR_INDIGO         = "#4F46E5"   # Índigo
+COLOR_TEAL           = "#14B8A6"   # Teal / Sucesso
+
+# Superfícies e Fundo
+COLOR_SURFACE        = "#1F2937"   # Grafite Escuro (Sidebar/Header)
+COLOR_SURFACE_LIGHT  = "#374151"   # Grafite Médio
+COLOR_BG             = "#F3F4F6"   # Fundo da Página (Cinza Claro Canvas)
+COLOR_WHITE          = "#FFFFFF"   # Fundo de Cards
+
+# Textos
+COLOR_TEXT           = "#111827"   # Texto Principal
+COLOR_TEXT_SOFT      = "#374151"   # Texto Secundário
+COLOR_TEXT_LIGHT     = "#6B7280"   # Muted / Legendas
+
+# Cores Principais de Ação
+COLOR_PRIMARY        = "#6366F1"   # Roxo/Índigo Spectrum
+COLOR_PRIMARY_DARK   = "#4F46E5"
+COLOR_SUCCESS        = "#10B981"   # Verde Esmeralda
+COLOR_WARNING        = "#F59E0B"   # Amarelo Amber
+COLOR_ERROR          = "#EF4444"   # Vermelho Coral
+
+# ------------------------------------------------------------
+# Rótulos do domínio (plantel)
+# ------------------------------------------------------------
+SEXO_ROTULOS = {
+    "M": "Macho",
+    "F": "Fêmea",
+    "": "Não identificado",
+}
+
+# Azul para macho e rosa para fêmea: leitura imediata na lista e na árvore.
+SEXO_CORES = {
+    "M": "#2563EB",
+    "F": "#DB2777",
+    "": "#9CA3AF",
+}
+
+ENTRADA_ROTULOS = {
+    "COMPRA": "Comprada",
+    "NASCIMENTO": "Nasceu aqui",
+    "DOACAO": "Doação",
+    "TROCA": "Troca",
+}
+
+SAIDA_ROTULOS = {
+    "VENDA": "Venda",
+    "OBITO": "Óbito",
+    "DOACAO": "Doação",
+    "TROCA": "Troca",
+}

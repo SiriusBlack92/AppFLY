@@ -1,0 +1,3 @@
+# Gerados pelo flutter pub get / flutter test
+.dart_tool/
+.packages

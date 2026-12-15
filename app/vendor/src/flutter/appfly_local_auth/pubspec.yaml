@@ -1,0 +1,15 @@
+name: appfly_local_auth
+description: Cofre de chaves e biometria para o AppFLY
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: '>=3.10.0 <4.0.0'
+  flutter: ">=3.38.1"
+
+dependencies:
+  flet: ">=0.82.0"
+  flutter:
+    sdk: flutter
+  local_auth: ^2.3.0
+  flutter_secure_storage: 9.2.4

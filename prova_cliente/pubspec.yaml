@@ -1,0 +1,23 @@
+name: prova_voltar
+publish_to: none
+description: Prova do botão Voltar no cliente Flet (mesmas versões do build do AppFLY).
+environment:
+  sdk: '>=3.1.5 <4.0.0'
+
+dependencies:
+  flet: 0.86.5
+  flutter:
+    sdk: flutter
+  msgpack_dart: ^1.0.1
+
+dependency_overrides:
+  flet: 0.86.5
+  jni: 1.0.0
+  screen_retriever: 0.2.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

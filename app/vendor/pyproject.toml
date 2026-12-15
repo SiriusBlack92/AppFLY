@@ -1,0 +1,14 @@
+[project]
+name = "appfly-local-auth"
+version = "0.1.0"
+description = "Cofre de chaves e biometria para o AppFLY — extensão Flet"
+dependencies = ["flet>=0.82.0"]
+
+[tool.hatch.build.targets.wheel]
+# O lado Dart (src/flutter) vai dentro do wheel: é assim que o flet build
+# descobre e registra a extensão no projeto Flutter gerado.
+packages = ["src/appfly_local_auth", "src/flutter"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
