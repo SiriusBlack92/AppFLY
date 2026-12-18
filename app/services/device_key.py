@@ -13,6 +13,7 @@ from pathlib import Path
 
 from services import crypto
 from services.data_paths import DATA_DIR
+from services.i18n import t
 
 
 def _has_encrypted_data(root=None) -> bool:
@@ -75,7 +76,7 @@ def _windows_key() -> bytes:
     if path.exists():
         return protect(path.read_bytes(), decrypt=True)
     if _has_encrypted_data():
-        raise RuntimeError("Chave do dispositivo ausente; dados preservados para recuperação.")
+        raise RuntimeError(t("Chave do dispositivo ausente; dados preservados para recuperação."))
     key = os.urandom(32)
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     # Criação exclusiva evita substituir uma chave já criada por outro processo.
@@ -98,7 +99,7 @@ async def _android_key(page) -> bytes:
     service = AppflyLocalAuth()
     encoded = await service.storage_key(allow_create=not _has_encrypted_data())
     if not isinstance(encoded, str) or encoded.startswith("error:"):
-        raise _ChavePerdida("Não foi possível acessar a chave protegida do aparelho.")
+        raise _ChavePerdida(t("Não foi possível acessar a chave protegida do aparelho."))
     return base64.b64decode(encoded, validate=True)
 
 
@@ -113,7 +114,7 @@ async def initialize(page):
 
                 key = await asyncio.to_thread(_windows_key)
             else:
-                raise RuntimeError("Armazenamento seguro indisponível nesta plataforma.")
+                raise RuntimeError(t("Armazenamento seguro indisponível nesta plataforma."))
             crypto.configure_key(key)
             return
         except _ChavePerdida:

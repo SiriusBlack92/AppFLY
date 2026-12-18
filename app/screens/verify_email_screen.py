@@ -19,6 +19,7 @@ from components.form import (
 )
 from components.loading import snack_success
 from config import COLOR_VIOLET
+from services.i18n import t
 
 
 def VerifyEmailScreen(page: ft.Page, email: str, on_confirmar, on_reenviar, on_depois) -> ft.Container:
@@ -28,7 +29,7 @@ def VerifyEmailScreen(page: ft.Page, email: str, on_confirmar, on_reenviar, on_d
         limpar_erros(f_codigo)
         codigo = (f_codigo.value or "").strip()
         if len(codigo) != 6:
-            f_codigo.error = "Informe os 6 dígitos do código"
+            f_codigo.error = t("Informe os 6 dígitos do código")
             page.update()
             return
         rodar_acao(page, botao, lambda: on_confirmar(codigo), campos={"code": f_codigo})
@@ -47,26 +48,29 @@ def VerifyEmailScreen(page: ft.Page, email: str, on_confirmar, on_reenviar, on_d
 
         def _pronto(_):
             _fim()
-            snack_success(page, "Enviamos um novo código para o seu e-mail.")
+            snack_success(page, t("Enviamos um novo código para o seu e-mail."))
 
         rodar_acao(page, None, on_reenviar, ao_sucesso=_pronto, ao_erro=_fim)
 
-    botao = BotaoPrimario("Confirmar e-mail", _confirmar)
+    botao = BotaoPrimario(t("Confirmar e-mail"), _confirmar)
     f_codigo.on_submit = _confirmar
 
-    depois = ft.TextButton("Agora não", style=ft.ButtonStyle(color=COLOR_VIOLET), on_click=lambda e: on_depois())
+    depois = ft.TextButton(t("Agora não"), style=ft.ButtonStyle(color=COLOR_VIOLET), on_click=lambda e: on_depois())
 
     return tela_fluxo(
         page,
-        "Verificar e-mail",
+        t("Verificar e-mail"),
         email,
         aviso(
-            f"Enviamos um código de 6 dígitos para {email}. Ele vale 15 minutos. "
-            "Sem ele você não consegue recuperar a senha se esquecer.",
+            t(
+                "Enviamos um código de 6 dígitos para {email}. Ele vale 15 minutos. Sem ele você não consegue "
+                "recuperar a senha se esquecer.",
+                email=email,
+            ),
             icone=ft.Icons.MARK_EMAIL_UNREAD_OUTLINED,
         ),
         ft.Container(height=4),
-        cartao(*titulo_cartao("Informe o código"), f_codigo, botao.controle),
-        ft.TextButton("Reenviar código", style=ft.ButtonStyle(color=COLOR_VIOLET), on_click=_reenviar),
+        cartao(*titulo_cartao(t("Informe o código")), f_codigo, botao.controle),
+        ft.TextButton(t("Reenviar código"), style=ft.ButtonStyle(color=COLOR_VIOLET), on_click=_reenviar),
         depois,
     )

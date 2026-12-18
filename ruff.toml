@@ -14,3 +14,10 @@ extend-exclude = [".venv", "app/data", "app/build", "app/.test-output", ".test-o
 
 [lint]
 select = ["E", "W", "F", "I", "B", "UP"]
+
+[lint.per-file-ignores]
+# Catálogos de traduções do app: um registro por linha, por mais longa que seja (são gerados).
+"app/services/idiomas/*.py" = ["E501"]
+
+[format]
+exclude = ["app/services/idiomas"]

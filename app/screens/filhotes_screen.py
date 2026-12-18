@@ -18,20 +18,25 @@ from components.loading import snack_error, snack_success
 from components.pickers import Escolha
 from config import SEXO_ROTULOS
 from services import domain
+from services.i18n import t
 
 MAX_FILHOTES = 20
-OPCOES_SEXO = [("", SEXO_ROTULOS[""]), ("M", SEXO_ROTULOS["M"]), ("F", SEXO_ROTULOS["F"])]
+
+
+def _opcoes_sexo() -> list:
+    """As opções de sexo, com o nome no idioma em vigor."""
+    return [("", SEXO_ROTULOS[""]), ("M", SEXO_ROTULOS["M"]), ("F", SEXO_ROTULOS["F"])]
 
 
 def FilhotesScreen(page: ft.Page, acasalamento, store, on_salvar, on_voltar) -> ft.Container:
     if acasalamento is None:
         return tela_fluxo(
             page,
-            "Registrar filhotes",
+            t("Registrar filhotes"),
             "",
             cartao(
                 ft.Text(
-                    "Este acasalamento não existe mais. Talvez tenha sido excluído ou alterado em outro aparelho.",
+                    t("Este acasalamento não existe mais. Talvez tenha sido excluído ou alterado em outro aparelho."),
                     size=13.5,
                     color="#111827",
                 )
@@ -61,25 +66,25 @@ def FilhotesScreen(page: ft.Page, acasalamento, store, on_salvar, on_voltar) -> 
             return
         contador["n"] = numero
         f_anilha = campo(
-            "Anilha",
+            t("Anilha"),
             icone=ft.Icons.TAG,
             inicial=_sugestao(numero),
             capitalization=ft.TextCapitalization.CHARACTERS,
             autocorrect=False,
-            dica="Sem espaços e em letra maiúscula",
+            dica=t("Sem espaços e em letra maiúscula"),
         )
         f_ano = campo(
-            "Ano",
+            t("Ano"),
             icone=ft.Icons.CALENDAR_MONTH,
             inicial=str(ano),
             keyboard_type=ft.KeyboardType.NUMBER,
             autocorrect=False,
         )
         f_nome = campo(
-            "Nome", icone=ft.Icons.PETS_OUTLINED, capitalization=ft.TextCapitalization.WORDS, dica="Opcional"
+            t("Nome"), icone=ft.Icons.PETS_OUTLINED, capitalization=ft.TextCapitalization.WORDS, dica=t("Opcional")
         )
-        f_sexo = Escolha("Sexo", OPCOES_SEXO, "")
-        f_cor = campo("Cor", icone=ft.Icons.PALETTE_OUTLINED)
+        f_sexo = Escolha(t("Sexo"), _opcoes_sexo(), "")
+        f_cor = campo(t("Cor"), icone=ft.Icons.PALETTE_OUTLINED)
         for nome, controle in (
             ("anilha", f_anilha),
             ("ano", f_ano),
@@ -89,7 +94,19 @@ def FilhotesScreen(page: ft.Page, acasalamento, store, on_salvar, on_voltar) -> 
         ):
             campos_por_nome[f"{nome}_{numero}"] = controle
         linhas.controls.append(
-            cartao(*titulo_cartao(f"Filhote {numero}"), f_anilha, f_ano, f_nome, f_sexo.controle, f_cor)
+            cartao(
+                *titulo_cartao(
+                    t(
+                        "Filhote {numero}",
+                        numero=numero,
+                    )
+                ),
+                f_anilha,
+                f_ano,
+                f_nome,
+                f_sexo.controle,
+                f_cor,
+            )
         )
         adicionar.visible = numero < MAX_FILHOTES
         page.update()
@@ -114,21 +131,21 @@ def FilhotesScreen(page: ft.Page, acasalamento, store, on_salvar, on_voltar) -> 
 
     def _salvar(e=None):
         if not contador["n"]:
-            snack_error(page, "Adicione pelo menos um filhote.")
+            snack_error(page, t("Adicione pelo menos um filhote."))
             return
 
         def _pronto(criadas):
-            snack_success(page, f"{len(criadas)} filhote(s) cadastrado(s).")
+            snack_success(page, t("{a0} filhote(s) cadastrado(s).", a0=len(criadas)))
             on_voltar()
 
         rodar_acao(
             page, botao, lambda: on_salvar(acasalamento["id"], _dados()), campos=campos_por_nome, ao_sucesso=_pronto
         )
 
-    botao = BotaoPrimario("Salvar filhotes", _salvar)
+    botao = BotaoPrimario(t("Salvar filhotes"), _salvar)
     adicionar = ft.Container(
         padding=ft.padding.symmetric(horizontal=16, vertical=8),
-        content=ft.Row([link("Adicionar filhote", _adicionar)], alignment=ft.MainAxisAlignment.CENTER),
+        content=ft.Row([link(t("Adicionar filhote"), _adicionar)], alignment=ft.MainAxisAlignment.CENTER),
     )
 
     macho = store.ave(acasalamento.get("macho_id") or "") if acasalamento.get("macho_id") else None
@@ -136,13 +153,15 @@ def FilhotesScreen(page: ft.Page, acasalamento, store, on_salvar, on_voltar) -> 
     _adicionar()
     return tela_fluxo(
         page,
-        "Registrar filhotes",
+        t("Registrar filhotes"),
         f"{domain.rotulo_gaiola(acasalamento)} · {domain.anilha(macho)} × {domain.anilha(femea)}",
         cartao(
-            *titulo_cartao("Filhotes desta gaiola", "Cada um vira uma ave do plantel, ligada ao pai e à mãe"),
+            *titulo_cartao(t("Filhotes desta gaiola"), t("Cada um vira uma ave do plantel, ligada ao pai e à mãe")),
             ft.Text(
-                "Pai e mãe são do acasalamento; a data de nascimento é a "
-                "informada nele. A anilha vem sugerida pelo modelo do seu Perfil.",
+                t(
+                    "Pai e mãe são do acasalamento; a data de nascimento é a informada nele. A anilha vem sugerida "
+                    "pelo modelo do seu Perfil.",
+                ),
                 size=12.5,
                 color="#6B7280",
             ),

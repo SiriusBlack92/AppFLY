@@ -15,6 +15,7 @@
 import flet as ft
 from config import COLOR_TEXT, COLOR_TEXT_LIGHT, COLOR_VIOLET, SEXO_CORES
 from services import diagnostico, domain, pedigree
+from services.i18n import t
 
 LARGURA_NO = 118
 ALTURA_NO = 52
@@ -83,7 +84,7 @@ def _no(item: dict, on_abrir) -> ft.Control:
         border=(ft.border.all(1.4, COLOR_VIOLET) if consultada else ft.border.all(1, "#E5E7EB")),
         ink=bool(on_abrir),
         on_click=(lambda e, ave=ave: on_abrir(ave["id"])) if on_abrir else None,
-        tooltip="Ver a ficha" if on_abrir else None,
+        tooltip=t("Ver a ficha") if on_abrir else None,
         padding=ft.padding.symmetric(horizontal=8),
         content=ft.Row(
             [
@@ -254,6 +255,7 @@ class ArvoreGenealogica:
             self._pedida = (escala, x + dx, y + dy)
 
     async def _aproximar(self, antes: float, alvo: float):
+        # i18n: não traduzir — rótulo do registro de diagnóstico
         rotulo = "aproximar a árvore" if alvo > antes else "afastar a árvore"
         vista = self._vista()
         if not await self._comando(rotulo, self.viewer.zoom, alvo / antes):
@@ -300,6 +302,7 @@ class ArvoreGenealogica:
             return  # já está no limite
         self.escala = alvo
         self._avisar()
+        # i18n: não traduzir — rótulo do registro de diagnóstico
         rotulo = "aproximar a árvore" if fator > 1 else "afastar a árvore"
         self._tocar(rotulo, self._aproximar, antes, alvo)
 

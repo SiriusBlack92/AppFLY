@@ -7,6 +7,8 @@
 import os
 import threading
 
+from services.i18n import t
+
 _estado = {"page": None, "svc": None, "disponivel": False, "checado": False}
 
 
@@ -49,13 +51,13 @@ def autenticar(page, on_ok, on_falha=None):
     svc = _estado.get("svc")
     if not svc:
         if on_falha:
-            on_falha("Biometria indisponível neste aparelho.")
+            on_falha(t("Biometria indisponível neste aparelho."))
         return
 
     def _run():
         async def _job():
             try:
-                ok = await svc.authenticate("Entrar no AppFLY")
+                ok = await svc.authenticate(t("Entrar no AppFLY"))
             except Exception as err:
                 print(f"[BIO] autenticação falhou: {err}", flush=True)
                 ok = False
@@ -66,7 +68,7 @@ def autenticar(page, on_ok, on_falha=None):
                     print(f"[BIO] callback: {err}", flush=True)
             elif on_falha:
                 try:
-                    on_falha("Digital não reconhecida.")
+                    on_falha(t("Digital não reconhecida."))
                 except Exception as err:
                     # O aviso de falha não chegou à tela: o criador ficaria
                     # sem explicação. Fica registrado e o app segue fechado.

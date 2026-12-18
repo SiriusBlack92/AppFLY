@@ -20,7 +20,7 @@ import flet as ft
 from _app_e2e import NOME_ENTRADA, DigitalFalsa
 from _servidor_falso import CODIGO_INVALIDO, LOGIN_RECUSADO, SENHA
 from _via import Via
-from config import PRIVACY_URL
+from config import COOKIES_URL, PRIVACY_URL, TERMOS_URL
 from fluxo import telas as fluxo_telas
 from services import diagnostico
 from services import storage as storage_mod
@@ -267,11 +267,15 @@ def test_criar_conta():
                 "campo Senha apontado",
                 obtido=app.campo("Senha").error,
             )
-        with via.etapa("Sem aceitar a Política → aviso"):
+        with via.etapa("Sem aceitar os Termos e a Política → aviso"):
             app.escrever("Senha", SENHA)
             app.escrever("Confirme a senha", SENHA)
             aviso = app.tocar_e_ver_aviso("Criar conta")
-            via.confere("aceitar a Política de Privacidade" in aviso, "aviso pedindo a Política", obtido=aviso)
+            via.confere(
+                "aceitar os Termos de Uso e a Política de Privacidade" in aviso,
+                "aviso pedindo os Termos e a Política",
+                obtido=aviso,
+            )
             via.confere(not servidor.chamadas_de("POST", "/auth/register/"), "nada foi ao servidor")
         with via.etapa("Senha comum → servidor recusa → campo Senha"):
             app.marcar("Li e aceito")
@@ -868,7 +872,7 @@ def test_excluir_conta():
 
 
 # ------------------------------------------------------------
-# E25 — Política de Privacidade
+# E25 — Termos de Uso, Política de Privacidade e Política de Cookies
 # ------------------------------------------------------------
 
 
@@ -883,16 +887,40 @@ def test_politica_de_privacidade():
     try:
         servidor.criar_conta()
         with Via("E25", _contagem) as via:
-            with via.etapa("Toca em Política de Privacidade na entrada"):
-                app.tocar_em("Política de Privacidade")
+            # O navegador do aparelho não manda o idioma do app: o endereço é que o leva.
+            idioma = "?lang=pt-BR"
+            with via.etapa("Toca em Termos de Uso e em Política de Privacidade na entrada"):
+                for rotulo, endereco in (("Termos de Uso", TERMOS_URL), ("Política de Privacidade", PRIVACY_URL)):
+                    urls.clear()
+                    app.tocar_em(rotulo)
+                    app.esperar(lambda: urls, "o navegador receber o endereço", 5)
+                    via.confere(urls == [endereco + idioma], f"navegador abre {rotulo}", obtido=urls)
+            with via.etapa("No cadastro, o aceite traz os dois documentos"):
+                urls.clear()
+                app.tocar_em("Criar conta")
+                app.esperar_tela("Criar conta")
+                via.confere(
+                    app.contem("Li e aceito os ", " e a "),
+                    "a frase do aceite em volta dos dois links",
+                    obtido=app.textos()[:12],
+                )
+                app.tocar_em("Termos de Uso")
                 app.esperar(lambda: urls, "o navegador receber o endereço", 5)
-                via.confere(urls == [PRIVACY_URL], "navegador abre a política", obtido=urls)
-            with via.etapa("…e pelo menu Conta"):
+                via.confere(urls == [TERMOS_URL + idioma], "o link dos Termos dentro do aceite", obtido=urls)
+                app.voltar()
+                app.esperar_tela(NOME_ENTRADA)
+            with via.etapa("…e os três documentos pelo menu Conta"):
                 urls.clear()
                 app.entrar()
-                app.menu("Política de privacidade")
-                app.esperar(lambda: urls, "o navegador receber o endereço", 5)
-                via.confere(urls == [PRIVACY_URL], "mesmo endereço pelo menu Conta", obtido=urls)
+                for rotulo, endereco in (
+                    ("Termos de Uso", TERMOS_URL),
+                    ("Política de Privacidade", PRIVACY_URL),
+                    ("Política de Cookies", COOKIES_URL),
+                ):
+                    app.menu(rotulo)
+                    app.esperar(lambda: urls, "o navegador receber o endereço", 5)
+                    via.confere(urls == [endereco + idioma], f"menu Conta abre {rotulo}", obtido=urls)
+                    urls.clear()
     finally:
         ft.UrlLauncher.launch_url = real
 

@@ -17,54 +17,55 @@ from components.loading import snack_success
 from components.pickers import CampoAve, CampoData
 from config import COLOR_ERROR, COLOR_TEXT_LIGHT
 from services import domain
+from services.i18n import t
 
 
 def MatingFormScreen(page: ft.Page, acasalamento, store, on_salvar, on_excluir, on_excluida, on_voltar) -> ft.Container:
     nova = acasalamento is None
     inicial = dict(domain.novo_acasalamento()) if nova else dict(acasalamento)
     titulo, subtitulo = (
-        ("Novo acasalamento", "") if nova else ("Editar acasalamento", domain.rotulo_gaiola(acasalamento))
+        (t("Novo acasalamento"), "") if nova else (t("Editar acasalamento"), domain.rotulo_gaiola(acasalamento))
     )
 
     # ---- casal
     f_gaiola = campo(
-        "Gaiola",
+        t("Gaiola"),
         icone=ft.Icons.HOME_OUTLINED,
         inicial=inicial.get("gaiola") or "",
-        dica="Opcional: número ou nome da gaiola",
+        dica=t("Opcional: número ou nome da gaiola"),
     )
     c_macho = CampoAve(
-        page, "Macho", store.aves, inicial.get("macho_id") or "", sexo="M", dica="Só aparecem aves macho"
+        page, t("Macho"), store.aves, inicial.get("macho_id") or "", sexo="M", dica=t("Só aparecem aves macho")
     )
     c_femea = CampoAve(
-        page, "Fêmea", store.aves, inicial.get("femea_id") or "", sexo="F", dica="Só aparecem aves fêmea"
+        page, t("Fêmea"), store.aves, inicial.get("femea_id") or "", sexo="F", dica=t("Só aparecem aves fêmea")
     )
 
     # ---- etapas, na ordem da ficha de anotações
     def _data(nome):
         return CampoData(
-            page, domain.ROTULO_DATA_ACASALAMENTO[nome], inicial.get(nome) or "", titulo="Qual foi a data?"
+            page, domain.ROTULO_DATA_ACASALAMENTO[nome], inicial.get(nome) or "", titulo=t("Qual foi a data?")
         )
 
     d_juntou, d_postura, d_choca = _data("data_juntou"), _data("data_postura"), _data("data_choca")
     d_nasc, d_separacao = _data("data_nascimento"), _data("data_separacao")
     f_ovos = campo(
-        "Nº de ovos",
+        t("Nº de ovos"),
         icone=ft.Icons.EGG_OUTLINED,
         inicial=str(inicial.get("num_ovos") or ""),
         keyboard_type=ft.KeyboardType.NUMBER,
         autocorrect=False,
     )
     f_filhotes = campo(
-        "Nº de filhotes",
+        t("Nº de filhotes"),
         icone=ft.Icons.PETS_OUTLINED,
         inicial=str(inicial.get("num_filhotes") or ""),
         keyboard_type=ft.KeyboardType.NUMBER,
         autocorrect=False,
-        dica="Ou registre cada filhote pelo detalhe do acasalamento",
+        dica=t("Ou registre cada filhote pelo detalhe do acasalamento"),
     )
     f_obs = campo(
-        "Observações",
+        t("Observações"),
         icone=ft.Icons.NOTES,
         inicial=inicial.get("observacoes") or "",
         multiline=True,
@@ -104,17 +105,17 @@ def MatingFormScreen(page: ft.Page, acasalamento, store, on_salvar, on_excluir, 
 
     def _salvar(e=None):
         def _pronto(_):
-            snack_success(page, "Acasalamento cadastrado." if nova else "Alterações salvas.")
+            snack_success(page, t("Acasalamento cadastrado.") if nova else t("Alterações salvas."))
             on_voltar()
 
         rodar_acao(page, botao, lambda: on_salvar(_dados()), campos=campos_por_nome, ao_sucesso=_pronto)
 
-    botao = BotaoPrimario("Salvar acasalamento", _salvar)
+    botao = BotaoPrimario(t("Salvar acasalamento"), _salvar)
 
     blocos = [
-        cartao(*titulo_cartao("Casal"), f_gaiola, c_macho.controle, c_femea.controle),
+        cartao(*titulo_cartao(t("Casal")), f_gaiola, c_macho.controle, c_femea.controle),
         cartao(
-            *titulo_cartao("Etapas", "Preencha conforme forem acontecendo"),
+            *titulo_cartao(t("Etapas"), t("Preencha conforme forem acontecendo")),
             d_juntou.controle,
             d_postura.controle,
             f_ovos,
@@ -123,7 +124,7 @@ def MatingFormScreen(page: ft.Page, acasalamento, store, on_salvar, on_excluir, 
             f_filhotes,
             d_separacao.controle,
         ),
-        cartao(*titulo_cartao("Observações"), f_obs),
+        cartao(*titulo_cartao(t("Observações")), f_obs),
         ft.Container(padding=ft.padding.symmetric(horizontal=10), content=botao.controle),
     ]
 
@@ -131,18 +132,20 @@ def MatingFormScreen(page: ft.Page, acasalamento, store, on_salvar, on_excluir, 
 
         def _excluir(e=None):
             def _pronto(_):
-                snack_success(page, "Acasalamento excluído.")
+                snack_success(page, t("Acasalamento excluído."))
                 on_excluida()
 
             confirmar_acao(
                 page,
-                "Excluir este acasalamento?",
-                "Os filhotes continuam cadastrados, com pai e mãe. Só o vínculo com "
-                "a gaiola é removido. Não tem como desfazer.",
+                t("Excluir este acasalamento?"),
+                t(
+                    "Os filhotes continuam cadastrados, com pai e mãe. Só o vínculo com a gaiola é removido. Não tem "
+                    "como desfazer.",
+                ),
                 [
-                    ("Cancelar", COLOR_TEXT_LIGHT, None),
+                    (t("Cancelar"), COLOR_TEXT_LIGHT, None),
                     (
-                        "Excluir acasalamento",
+                        t("Excluir acasalamento"),
                         COLOR_ERROR,
                         lambda: rodar_acao(page, None, lambda: on_excluir(acasalamento["id"]), ao_sucesso=_pronto),
                     ),
@@ -153,7 +156,7 @@ def MatingFormScreen(page: ft.Page, acasalamento, store, on_salvar, on_excluir, 
             ft.Container(
                 padding=ft.padding.only(top=2, bottom=6),
                 content=ft.TextButton(
-                    "Excluir acasalamento", style=ft.ButtonStyle(color=COLOR_ERROR), on_click=_excluir
+                    t("Excluir acasalamento"), style=ft.ButtonStyle(color=COLOR_ERROR), on_click=_excluir
                 ),
             )
         )

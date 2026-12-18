@@ -10,6 +10,7 @@
 from datetime import datetime
 
 from services import domain
+from services.i18n import t
 from services.pedigree_pdf import (
     COR_LINHA,
     COR_SUAVE,
@@ -104,8 +105,10 @@ def gerar_ficha(acasalamentos: list, obter_ave, preferencias: dict = None, ano=N
     pdf.set_margins(MARGEM, MARGEM, MARGEM)
     pdf.set_auto_page_break(auto=False)
     pdf.add_page()
-    subtitulo = f"Acasalamentos de {ano} · para preencher na gaiola" if ano else "Para preencher na gaiola"
-    topo = cabecalho(pdf, "FICHA DE ANOTAÇÕES", subtitulo, preferencias)
+    subtitulo = (
+        t("Acasalamentos de {ano} · para preencher na gaiola", ano=ano) if ano else t("Para preencher na gaiola")
+    )
+    topo = cabecalho(pdf, t("FICHA DE ANOTAÇÕES"), subtitulo, preferencias)
 
     y = topo + 5
     for numero, acasalamento in enumerate(acasalamentos):
@@ -117,7 +120,7 @@ def gerar_ficha(acasalamentos: list, obter_ave, preferencias: dict = None, ano=N
             pdf.set_xy(MARGEM, 1.2)
             pdf.set_font("Helvetica", "B", 9.5)
             pdf.set_text_color(255, 255, 255)
-            pdf.cell(0, 4.6, latin(f"Ficha de anotações · {subtitulo}"))
+            pdf.cell(0, 4.6, latin(t("Ficha de anotações · {subtitulo}", subtitulo=subtitulo)))
             y = 14
         _bloco(pdf, acasalamento, obter_ave, y)
         y += ALTURA_BLOCO + ESPACO_BLOCO
@@ -126,5 +129,5 @@ def gerar_ficha(acasalamentos: list, obter_ave, preferencias: dict = None, ano=N
         pdf.set_xy(MARGEM, y + 4)
         pdf.set_font("Helvetica", "I", 10)
         pdf.set_text_color(*COR_SUAVE)
-        pdf.cell(0, 6, latin("Nenhum acasalamento neste ano."))
+        pdf.cell(0, 6, latin(t("Nenhum acasalamento neste ano.")))
     return bytes(pdf.output())

@@ -7,6 +7,7 @@
 # repassadas para o chamador encerrar a conta.
 from services import app_state, diagnostico, session_scope
 from services.api_client import APIError, api, erro_autenticacao_definitivo
+from services.i18n import t
 from services.plantel_store import ENVIO_LOTE
 
 LIMITE_PAGINA = 500
@@ -103,7 +104,7 @@ def sincronizar(store, cliente=None) -> Resultado:
         if not isinstance(err, APIError):
             # Erro inesperado (arquivo, programação): vira um erro de sync
             # visível, sem derrubar a thread do app.
-            err = APIError(f"Falha na sincronização: {type(err).__name__}: {err}")
+            err = APIError(t("Falha na sincronização: {a0}: {err}", a0=type(err).__name__, err=err))
         resultado.erro = err
         # Sem rede = offline. Erro do servidor (5xx, lote recusado): o
         # aparelho está online, é o servidor que não atendeu agora.

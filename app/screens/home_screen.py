@@ -20,6 +20,7 @@ from components.bird_card import bird_card
 from components.form import BotaoPrimario, acompanhar, aviso, link, secao_titulo, vazio
 from config import COLOR_BG, COLOR_SURFACE, COLOR_TEXT, COLOR_VIOLET, COLOR_WHITE
 from services import app_state, domain
+from services.i18n import t
 
 ANO_MINIMO = 1990
 
@@ -60,14 +61,14 @@ def HomeScreen(
 
     t_plantel, t_machos, t_femeas = _texto("total"), _texto("m"), _texto("f")
     t_filhotes, t_fm, t_ff = _texto("total"), _texto("m"), _texto("f")
-    rotulo_filhotes = ft.Text(f"Filhotes {estado['ano']}", size=10, color="#9CA3AF")
+    rotulo_filhotes = ft.Text(t("Filhotes {a0}", a0=estado["ano"]), size=10, color="#9CA3AF")
 
     faixa_1 = ft.Row(
         spacing=8,
         controls=[
-            _stat_card(t_plantel, "No plantel", ft.Icons.PETS, COLOR_VIOLET),
-            _stat_card(t_machos, "Machos", ft.Icons.MALE, "#2563EB"),
-            _stat_card(t_femeas, "Fêmeas", ft.Icons.FEMALE, "#DB2777"),
+            _stat_card(t_plantel, t("No plantel"), ft.Icons.PETS, COLOR_VIOLET),
+            _stat_card(t_machos, t("Machos"), ft.Icons.MALE, "#2563EB"),
+            _stat_card(t_femeas, t("Fêmeas"), ft.Icons.FEMALE, "#DB2777"),
         ],
     )
     filhotes = _stat_card(t_filhotes, rotulo_filhotes, ft.Icons.EGG_ALT, "#10B981")
@@ -75,8 +76,8 @@ def HomeScreen(
         spacing=8,
         controls=[
             filhotes,
-            _stat_card(t_fm, "Machos", ft.Icons.MALE, "#2563EB"),
-            _stat_card(t_ff, "Fêmeas", ft.Icons.FEMALE, "#DB2777"),
+            _stat_card(t_fm, t("Machos"), ft.Icons.MALE, "#2563EB"),
+            _stat_card(t_ff, t("Fêmeas"), ft.Icons.FEMALE, "#DB2777"),
         ],
     )
 
@@ -115,11 +116,11 @@ def HomeScreen(
             for ano in range(hoje.year, ANO_MINIMO - 1, -1)
         ]
         dlg = ft.AlertDialog(
-            title=ft.Text("Ano dos filhotes", color=COLOR_TEXT, weight=ft.FontWeight.BOLD),
+            title=ft.Text(t("Ano dos filhotes"), color=COLOR_TEXT, weight=ft.FontWeight.BOLD),
             content=ft.Container(
                 width=220, height=340, content=ft.Column(opcoes, scroll=ft.ScrollMode.AUTO, spacing=4)
             ),
-            actions=[ft.TextButton("Cancelar", on_click=lambda e: _fechar())],
+            actions=[ft.TextButton(t("Cancelar"), on_click=lambda e: _fechar())],
         )
         dlg_holder["dlg"] = dlg
         page.open(dlg)
@@ -146,7 +147,7 @@ def HomeScreen(
 
     seletor_ano = ft.Row(
         controls=[
-            ft.Text("Filhotes nascidos em", size=12.5, color="#9CA3AF"),
+            ft.Text(t("Filhotes nascidos em"), size=12.5, color="#9CA3AF"),
             _seta(ft.Icons.CHEVRON_LEFT, _ano(-1)),
             ft.Container(
                 ink=True,
@@ -161,7 +162,7 @@ def HomeScreen(
         vertical_alignment=ft.CrossAxisAlignment.CENTER,
     )
 
-    botao_nova = BotaoPrimario("Nova ave", lambda e: on_nova_ave())
+    botao_nova = BotaoPrimario(t("Nova ave"), lambda e: on_nova_ave())
 
     # ---- corpo (rolável)
     corpo = ft.Column(spacing=10, scroll=ft.ScrollMode.AUTO)
@@ -181,7 +182,7 @@ def HomeScreen(
         t_fm.value = str(nascidos["machos"])
         t_ff.value = str(nascidos["femeas"])
         ano_texto.value = str(estado["ano"])
-        rotulo_filhotes.value = f"Filhotes {estado['ano']}"
+        rotulo_filhotes.value = t("Filhotes {a0}", a0=estado["ano"])
 
         situacao = app_state.snapshot()
         blocos = []
@@ -190,14 +191,14 @@ def HomeScreen(
                 ft.Container(
                     padding=ft.padding.symmetric(horizontal=16),
                     content=aviso(
-                        "Confirme o seu e-mail para não ficar sem acesso à conta se esquecer a senha.",
+                        t("Confirme o seu e-mail para não ficar sem acesso à conta se esquecer a senha."),
                         icone=ft.Icons.MARK_EMAIL_UNREAD_OUTLINED,
                     ),
                 )
             )
             blocos.append(
                 ft.Container(
-                    padding=ft.padding.only(left=8), content=ft.Row([link("Verificar agora", on_confirmar_email)])
+                    padding=ft.padding.only(left=8), content=ft.Row([link(t("Verificar agora"), on_confirmar_email)])
                 )
             )
         if situacao["pending"]:
@@ -205,9 +206,11 @@ def HomeScreen(
                 ft.Container(
                     padding=ft.padding.symmetric(horizontal=16),
                     content=aviso(
-                        f"{situacao['pending']} alteração(ões) salva(s) neste "
-                        "aparelho, aguardando internet para aparecer nos "
-                        "outros aparelhos.",
+                        t(
+                            "{a0} alteração(ões) salva(s) neste aparelho, aguardando internet para aparecer nos outros "
+                            "aparelhos.",
+                            a0=situacao["pending"],
+                        ),
                         icone=ft.Icons.SYNC,
                     ),
                 )
@@ -217,9 +220,10 @@ def HomeScreen(
                 ft.Container(
                     padding=ft.padding.symmetric(horizontal=16),
                     content=aviso(
-                        "Sem internet no momento. Tudo o que você cadastrar "
-                        "fica salvo no aparelho e sincroniza quando o sinal "
-                        "voltar.",
+                        t(
+                            "Sem internet no momento. Tudo o que você cadastrar fica salvo no aparelho e sincroniza "
+                            "quando o sinal voltar.",
+                        ),
                         icone=ft.Icons.WIFI_OFF,
                     ),
                 )
@@ -236,7 +240,7 @@ def HomeScreen(
                     ink=True,
                     border=ft.border.all(1.2, COLOR_VIOLET),
                     bgcolor=COLOR_WHITE,
-                    tooltip="Novo acasalamento",
+                    tooltip=t("Novo acasalamento"),
                     on_click=lambda e: on_novo_acasalamento(),
                     content=ft.Icon(ft.Icons.FAVORITE_BORDER, color=COLOR_VIOLET, size=22),
                     alignment=ft.alignment.center,
@@ -250,7 +254,7 @@ def HomeScreen(
                 ink=True,
                 border=ft.border.all(1.2, COLOR_VIOLET),
                 bgcolor=COLOR_WHITE,
-                tooltip="Ver todas as aves",
+                tooltip=t("Ver todas as aves"),
                 on_click=lambda e: on_ver_aves(),
                 content=ft.Icon(ft.Icons.PETS_OUTLINED, color=COLOR_VIOLET, size=22),
                 alignment=ft.alignment.center,
@@ -266,7 +270,7 @@ def HomeScreen(
         blocos.append(
             ft.Container(
                 padding=ft.padding.symmetric(horizontal=16),
-                content=secao_titulo("Últimas aves", ("Ver todas", on_ver_aves) if aves else None),
+                content=secao_titulo(t("Últimas aves"), (t("Ver todas"), on_ver_aves) if aves else None),
             )
         )
         if aves:
@@ -277,8 +281,8 @@ def HomeScreen(
                     padding=ft.padding.only(top=28, bottom=28, left=24, right=24),
                     content=vazio(
                         ft.Icons.PETS_OUTLINED,
-                        "Seu plantel aparecerá aqui",
-                        "Toque em “Nova ave” para cadastrar a primeira.",
+                        t("Seu plantel aparecerá aqui"),
+                        t("Toque em “Nova ave” para cadastrar a primeira."),
                     ),
                 )
             )

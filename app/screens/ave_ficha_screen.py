@@ -25,6 +25,7 @@ from config import (
     SEXO_ROTULOS,
 )
 from services import domain
+from services.i18n import t
 
 
 def _sexo_e_status(ave: dict) -> ft.Row:
@@ -51,11 +52,11 @@ def AveFichaScreen(
     if ave is None:
         return tela_fluxo(
             page,
-            "Ave",
+            t("Ave"),
             "",
             cartao(
                 ft.Text(
-                    "Esta ave não está mais no plantel. Talvez tenha sido excluída ou alterada em outro aparelho.",
+                    t("Esta ave não está mais no plantel. Talvez tenha sido excluída ou alterada em outro aparelho."),
                     size=13.5,
                     color=COLOR_TEXT,
                 )
@@ -71,37 +72,38 @@ def AveFichaScreen(
         leitura_falhou(err, "ficha da ave")
         filhos, acasalamentos = [], []
     pais = []
-    for rotulo, campo in (("Pai", "pai_id"), ("Mãe", "mae_id")):
+    for rotulo, campo in ((t("Pai"), "pai_id"), (t("Mãe"), "mae_id")):
         pai_id = ave.get(campo)
         if not pai_id:
             pais.append(linha_dado(rotulo, ""))
             continue
         pai = store.ave(pai_id)
-        rotulo_pai = f"{domain.anilha(pai)} · {domain.nome_ave(pai)}" if pai else "Ave não encontrada"
+        rotulo_pai = f"{domain.anilha(pai)} · {domain.nome_ave(pai)}" if pai else t("Ave não encontrada")
         pais.append(linha_dado(rotulo, rotulo_pai, ao_tocar=(lambda pid=pai_id: on_abrir_ave(pid)) if pai else None))
 
     blocos = [
         ft.Container(width=340, content=_sexo_e_status(ave)),
         cartao(
-            *titulo_cartao("Dados"),
-            linha_dado("Nome", ave.get("nome") or "—"),
-            linha_dado("Anilha", domain.anilha(ave)),
-            linha_dado("Sexo", SEXO_ROTULOS.get(ave.get("sexo"), "")),
-            linha_dado("Cor", ave.get("cor") or ""),
-            linha_dado("Nascimento", domain.data_br(ave.get("data_nascimento"))),
+            *titulo_cartao(t("Dados")),
+            linha_dado(t("Nome"), ave.get("nome") or "—"),
+            linha_dado(t("Anilha"), domain.anilha(ave)),
+            linha_dado(t("Sexo"), SEXO_ROTULOS.get(ave.get("sexo"), "")),
+            linha_dado(t("Cor"), ave.get("cor") or ""),
+            linha_dado(t("Nascimento"), domain.data_br(ave.get("data_nascimento"))),
         ),
         cartao(
-            *titulo_cartao("Origem"),
-            linha_dado("Entrada", ENTRADA_ROTULOS.get(ave.get("entrada_tipo"), "Não informada")),
-            linha_dado("Data da entrada", domain.data_br(ave.get("entrada_data"))),
-            linha_dado("Origem", ave.get("origem") or ""),
+            *titulo_cartao(t("Origem")),
+            linha_dado(t("Entrada"), ENTRADA_ROTULOS.get(ave.get("entrada_tipo"), t("Não informada"))),
+            linha_dado(t("Data da entrada"), domain.data_br(ave.get("entrada_data"))),
+            linha_dado(t("Origem"), ave.get("origem") or ""),
         ),
         cartao(
-            *titulo_cartao("Situação"),
+            *titulo_cartao(t("Situação")),
             linha_dado(
-                "Situação", "No plantel" if not ave.get("saida_tipo") else SAIDA_ROTULOS.get(ave["saida_tipo"], "")
+                t("Situação"),
+                t("No plantel") if not ave.get("saida_tipo") else SAIDA_ROTULOS.get(ave["saida_tipo"], ""),
             ),
-            linha_dado("Data da saída", domain.data_br(ave.get("saida_data"))),
+            linha_dado(t("Data da saída"), domain.data_br(ave.get("saida_data"))),
         ),
     ]
     if ave.get("mating_id"):
@@ -109,18 +111,18 @@ def AveFichaScreen(
         if acasalamento:
             blocos.append(
                 cartao(
-                    *titulo_cartao("Acasalamento de origem"),
-                    linha_dado("Gaiola", acasalamento.get("gaiola") or "—"),
-                    linha_dado("Juntou em", domain.data_br(acasalamento.get("data_juntou"))),
+                    *titulo_cartao(t("Acasalamento de origem")),
+                    linha_dado(t("Gaiola"), acasalamento.get("gaiola") or "—"),
+                    linha_dado(t("Juntou em"), domain.data_br(acasalamento.get("data_juntou"))),
                 )
             )
-    blocos.append(cartao(*titulo_cartao("Filiação"), *pais))
+    blocos.append(cartao(*titulo_cartao(t("Filiação")), *pais))
     if filhos:
         itens = [
             linha_dado(domain.anilha(f), f.get("nome") or "", ao_tocar=lambda fid=f["id"]: on_abrir_ave(fid))
             for f in domain.ordenar_aves(filhos)
         ]
-        blocos.append(cartao(*titulo_cartao(f"Filhos ({len(filhos)})"), *itens))
+        blocos.append(cartao(*titulo_cartao(t("Filhos ({a0})", a0=len(filhos))), *itens))
     if acasalamentos:
         itens = []
         for ac in sorted(acasalamentos, key=lambda m: m.get("data_juntou") or "", reverse=True):
@@ -130,15 +132,30 @@ def AveFichaScreen(
             itens.append(
                 linha_dado(
                     domain.rotulo_gaiola(ac),
-                    f"{parceiro_txt} · juntou em {domain.data_br(ac.get('data_juntou')) or '—'}",
+                    t(
+                        "{parceiro_txt} · juntou em {a0}",
+                        parceiro_txt=parceiro_txt,
+                        a0=domain.data_br(ac.get("data_juntou")) or "—",
+                    ),
                     ao_tocar=(lambda m=ac: on_abrir_acasalamento(m["id"])) if on_abrir_acasalamento else None,
                 )
             )
         blocos.append(
-            cartao(*titulo_cartao(f"Acasalamentos ({len(acasalamentos)})", "Toque para ver a linha do tempo"), *itens)
+            cartao(
+                *titulo_cartao(
+                    t(
+                        "Acasalamentos ({a0})",
+                        a0=len(acasalamentos),
+                    ),
+                    t(
+                        "Toque para ver a linha do tempo",
+                    ),
+                ),
+                *itens,
+            )
         )
     if ave.get("observacoes"):
-        blocos.append(cartao(*titulo_cartao("Anotações"), ft.Text(ave["observacoes"], size=13.5, color=COLOR_TEXT)))
+        blocos.append(cartao(*titulo_cartao(t("Anotações")), ft.Text(ave["observacoes"], size=13.5, color=COLOR_TEXT)))
 
     # ---- ações
     def _editar(e=None):
@@ -147,10 +164,10 @@ def AveFichaScreen(
     def _genealogia(e=None):
         on_consultar(ave)
 
-    editar_btn = BotaoPrimario("Editar ave", _editar)
-    genealogia_btn = botao_contorno("Ver genealogia", ft.Icons.ACCOUNT_TREE, _genealogia)
+    editar_btn = BotaoPrimario(t("Editar ave"), _editar)
+    genealogia_btn = botao_contorno(t("Ver genealogia"), ft.Icons.ACCOUNT_TREE, _genealogia)
     excluir_btn = ft.TextButton(
-        "Excluir esta ave", style=ft.ButtonStyle(color=COLOR_ERROR), on_click=lambda e: on_excluir(ave)
+        t("Excluir esta ave"), style=ft.ButtonStyle(color=COLOR_ERROR), on_click=lambda e: on_excluir(ave)
     )
 
     blocos += [

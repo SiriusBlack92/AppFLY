@@ -12,6 +12,7 @@ import asyncio
 import flet as ft
 from config import APP_NAME, APP_VERSION, COLOR_ERROR, COLOR_SURFACE, COLOR_WHITE
 from services import diagnostico
+from services.i18n import t
 
 _AVISO = (
     "Confira antes de compartilhar. O relatório traz a tela, a ação e o "
@@ -32,7 +33,7 @@ async def _copiar(page, texto: str) -> None:
 
 
 async def _compartilhar(texto: str) -> None:
-    await ft.Share().share_text(texto, title="Diagnóstico do AppFLY")
+    await ft.Share().share_text(texto, title=t("Diagnóstico do AppFLY"))
 
 
 def _linha(rotulo: str, valor) -> ft.Text:
@@ -46,21 +47,33 @@ def _secao(titulo: str) -> ft.Text:
 def _erro_registrado(item: dict) -> ft.Container:
     """Um erro da lista: onde o app estava, qual foi, quando e — dobrado —
     por onde ele passou."""
-    onde = " › ".join(p for p in (item.get("tela"), item.get("acao")) if p) or "Sem tela registrada"
+    onde = " › ".join(p for p in (item.get("tela"), item.get("acao")) if p) or t("Sem tela registrada")
     quando = f"Quando: {diagnostico.quando(item.get('quando') or 0)}"
     vezes = item.get("vezes", 1)
     if vezes > 1:
-        quando += f" · repetiu {vezes}×"
+        quando += t(" · repetiu {vezes}×", vezes=vezes)
     blocos = [
         ft.Text(onde, size=13, color=COLOR_WHITE, weight=ft.FontWeight.W_600, selectable=True),
-        ft.Text(f"{item.get('tipo', 'Erro')}: {item.get('mensagem', '')}", size=12, color="#FCA5A5", selectable=True),
+        ft.Text(
+            f"{
+                item.get(
+                    'tipo',
+                    t(
+                        'Erro',
+                    ),
+                )
+            }: {item.get('mensagem', '')}",
+            size=12,
+            color="#FCA5A5",
+            selectable=True,
+        ),
         ft.Text(quando, size=12, color=_TOQUE_FORA),
     ]
     rastro = item.get("rastro") or []
     if rastro:
         blocos.append(
             ft.ExpansionTile(
-                title=ft.Text("Por onde passou", size=12, color=_TOQUE_FORA),
+                title=ft.Text(t("Por onde passou"), size=12, color=_TOQUE_FORA),
                 controls=[ft.Text("\n".join(rastro), size=11, color="#E5E7EB", selectable=True)],
                 dense=True,
                 tile_padding=0,
@@ -75,12 +88,12 @@ def open_diagnostico(page, ao_limpar=None):
     """Abre o diálogo do Diagnóstico. `ao_limpar` é chamado depois de
     apagar os registros (o menu Conta atualiza a quantidade)."""
     estado = {"aberto": True}
-    notice = ft.Text(_AVISO, size=12, color="#D1D5DB")
+    notice = ft.Text(t(_AVISO), size=12, color="#D1D5DB")
     body = ft.Column(tight=True, spacing=6)
-    copy_button = ft.TextButton("Copiar relatório")
-    share_button = ft.TextButton("Compartilhar", icon=ft.Icons.SHARE_OUTLINED)
+    copy_button = ft.TextButton(t("Copiar relatório"))
+    share_button = ft.TextButton(t("Compartilhar"), icon=ft.Icons.SHARE_OUTLINED)
     clear_button = ft.TextButton(
-        "Apagar registros", icon=ft.Icons.DELETE_OUTLINE, style=ft.ButtonStyle(color=COLOR_ERROR)
+        t("Apagar registros"), icon=ft.Icons.DELETE_OUTLINE, style=ft.ButtonStyle(color=COLOR_ERROR)
     )
 
     def aberto():
@@ -102,22 +115,22 @@ def open_diagnostico(page, ao_limpar=None):
         try:
             sincronia = diagnostico.situacao()
         except Exception:
-            sincronia = "indisponível"  # o relatório diz o que sabe; o resto não é falha nova
+            sincronia = t("indisponível")  # o relatório diz o que sabe; o resto não é falha nova
         blocos = [
-            _secao("Agora"),
-            _linha("Tela aberta", tela_agora),
-            _linha("Ação em curso", acao),
-            _linha("Versão", f"{APP_NAME} {APP_VERSION}"),
-            _linha("Sincronização", sincronia),
-            _secao(f"Erros registrados — {len(erros)}" if erros else "Sem erros"),
+            _secao(t("Agora")),
+            _linha(t("Tela aberta"), tela_agora),
+            _linha(t("Ação em curso"), acao),
+            _linha(t("Versão"), f"{APP_NAME} {APP_VERSION}"),
+            _linha(t("Sincronização"), sincronia),
+            _secao(t("Erros registrados — {a0}", a0=len(erros)) if erros else t("Sem erros")),
         ]
         if erros:
-            blocos.append(ft.Text("Do mais recente ao mais antigo", size=12, color=_TOQUE_FORA))
+            blocos.append(ft.Text(t("Do mais recente ao mais antigo"), size=12, color=_TOQUE_FORA))
             for item in erros:
                 blocos.append(_erro_registrado(item))
         else:
             blocos.append(
-                ft.Text("Nenhum erro registrado desde a última limpeza.", size=12, color="#E5E7EB", selectable=True)
+                ft.Text(t("Nenhum erro registrado desde a última limpeza."), size=12, color="#E5E7EB", selectable=True)
             )
         body.controls = blocos
         clear_button.visible = bool(erros) and ao_limpar is not None
@@ -128,11 +141,11 @@ def open_diagnostico(page, ao_limpar=None):
         try:
             await _copiar(page, diagnostico.relatorio())
             if aberto():
-                notice.value = "Relatório copiado. Cole na conversa com o suporte."
+                notice.value = t("Relatório copiado. Cole na conversa com o suporte.")
         except Exception as error:
             diagnostico.erro(error, "copiar o diagnóstico")
             if aberto():
-                notice.value = "Não foi possível copiar. Selecione o texto acima e copie."
+                notice.value = t("Não foi possível copiar. Selecione o texto acima e copie.")
         if aberto():
             page.update()
 
@@ -144,7 +157,7 @@ def open_diagnostico(page, ao_limpar=None):
         except Exception as error:
             diagnostico.erro(error, "compartilhar o diagnóstico")
             if aberto():
-                notice.value = "Não foi possível compartilhar. Tente de novo."
+                notice.value = t("Não foi possível compartilhar. Tente de novo.")
         if aberto():
             page.update()
 
@@ -153,7 +166,7 @@ def open_diagnostico(page, ao_limpar=None):
         if ao_limpar:
             ao_limpar()
         montar()
-        notice.value = "Registros apagados."
+        notice.value = t("Registros apagados.")
         page.update()
 
     copy_button.on_click = copy
@@ -161,7 +174,7 @@ def open_diagnostico(page, ao_limpar=None):
     clear_button.on_click = limpar_registros
     montar()
     dialog = ft.AlertDialog(
-        title=ft.Text("Diagnóstico", color=COLOR_WHITE),
+        title=ft.Text(t("Diagnóstico"), color=COLOR_WHITE),
         bgcolor=COLOR_SURFACE,
         scrollable=True,
         on_dismiss=dismissed,
@@ -177,7 +190,7 @@ def open_diagnostico(page, ao_limpar=None):
                 spacing=12,
             ),
         ),
-        actions=[copy_button, ft.TextButton("Fechar", on_click=fechar)],
+        actions=[copy_button, ft.TextButton(t("Fechar"), on_click=fechar)],
     )
     page.open(dialog)
     return dialog

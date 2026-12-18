@@ -10,6 +10,7 @@
 import flet as ft
 from components.form import link
 from config import APP_NAME, COLOR_SURFACE, COLOR_WHITE
+from services.i18n import t
 
 
 def LockScreen(page: ft.Page, on_desbloquear, on_usar_senha) -> ft.Container:
@@ -30,7 +31,7 @@ def LockScreen(page: ft.Page, on_desbloquear, on_usar_senha) -> ft.Container:
             on_ok=on_desbloquear,
             on_falha=lambda msg: page.open(
                 ft.SnackBar(
-                    content=ft.Text(msg or "Digital não reconhecida. Tente de novo.", color=COLOR_WHITE),
+                    content=ft.Text(msg or t("Digital não reconhecida. Tente de novo."), color=COLOR_WHITE),
                     bgcolor="#E53935",
                     duration=3000,
                 )
@@ -51,7 +52,7 @@ def LockScreen(page: ft.Page, on_desbloquear, on_usar_senha) -> ft.Container:
         content=ft.Row(
             [
                 ft.Icon(ft.Icons.FINGERPRINT, size=22, color=COLOR_WHITE),
-                ft.Text("Desbloquear com digital", size=15, weight=ft.FontWeight.BOLD, color=COLOR_WHITE),
+                ft.Text(t("Desbloquear com digital"), size=15, weight=ft.FontWeight.BOLD, color=COLOR_WHITE),
             ],
             alignment=ft.MainAxisAlignment.CENTER,
             spacing=10,
@@ -71,7 +72,7 @@ def LockScreen(page: ft.Page, on_desbloquear, on_usar_senha) -> ft.Container:
                 anel,
                 ft.Container(height=24),
                 ft.Text(
-                    f"{APP_NAME} está bloqueado",
+                    t("{APP_NAME} está bloqueado", APP_NAME=APP_NAME),
                     size=20,
                     weight=ft.FontWeight.BOLD,
                     color=COLOR_WHITE,
@@ -79,7 +80,7 @@ def LockScreen(page: ft.Page, on_desbloquear, on_usar_senha) -> ft.Container:
                 ),
                 ft.Container(height=6),
                 ft.Text(
-                    "Confirme sua digital para ver o seu plantel.",
+                    t("Confirme sua digital para ver o seu plantel."),
                     size=13,
                     color="#9CA3AF",
                     text_align=ft.TextAlign.CENTER,
@@ -87,7 +88,7 @@ def LockScreen(page: ft.Page, on_desbloquear, on_usar_senha) -> ft.Container:
                 ft.Container(height=28),
                 desbloquear,
                 ft.Container(height=10),
-                link("Entrar com a senha", on_usar_senha),
+                link(t("Entrar com a senha"), on_usar_senha),
             ],
         ),
     )

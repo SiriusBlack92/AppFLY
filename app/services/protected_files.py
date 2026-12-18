@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 
 from services import crypto
+from services.i18n import t
 
 
 class StorageCorruption(RuntimeError):
@@ -30,7 +31,7 @@ def read(path, default):
         # O original permanece intocado. Nenhuma escrita pode substituí-lo
         # sem passar pela mesma leitura/validação sob o lock do consumidor.
         raise StorageCorruption(
-            "Dados locais não puderam ser verificados. Preserve os arquivos e contate o suporte."
+            t("Dados locais não puderam ser verificados. Preserve os arquivos e contate o suporte.")
         ) from err
 
 

@@ -19,12 +19,17 @@ from config import (
     COLOR_TEXT_ON_DARK,
     COLOR_VIOLET,
     COLOR_WHITE,
+    COOKIES_URL,
     PRIVACY_URL,
+    TERMOS_URL,
 )
-from services import ui
+from services import i18n, ui
+from services.i18n import t
+
+from components import idioma
 
 # preenchido pelo main.py
-DISPLAY_NAME = {"nome": "Criador"}
+DISPLAY_NAME = {"nome": ""}
 _EMAIL = ""
 _nav = {"on_painel": None, "on_aves": None, "on_reproducao": None, "on_consulta": None, "on_logout": None}
 _conta = {
@@ -50,9 +55,9 @@ _status_chip = {"dot": None, "text": None, "page": None}
 
 def status_text(online: bool, pend: int = 0) -> str:
     if pend:
-        base = "Online" if online else "Offline"
-        return f"{base} · {pend} pendente(s)"
-    return "Online" if online else "Offline"
+        base = t("Online") if online else t("Offline")
+        return t("{base} · {pend} pendente(s)", base=base, pend=pend)
+    return t("Online") if online else t("Offline")
 
 
 def refresh_status():
@@ -78,7 +83,7 @@ def _refresh_status(status):
 
 
 def set_session(nome: str):
-    DISPLAY_NAME["nome"] = (nome or "Criador").split()[0] if nome else "Criador"
+    DISPLAY_NAME["nome"] = nome.split()[0] if nome else ""
 
 
 def set_nav_callbacks(on_painel, on_aves, on_reproducao, on_consulta, on_logout):
@@ -121,6 +126,11 @@ def set_account_state(email_verificado=None, bloqueio=None, substituidos=None, r
         _extra["substituidos"] = int(substituidos)
     if recusados is not None:
         _extra["recusados"] = int(recusados)
+
+
+def _nome_do_criador() -> str:
+    """O primeiro nome da sessão; sem nome carregado, “Criador”."""
+    return DISPLAY_NAME["nome"] or t("Criador")
 
 
 def _avatar_box() -> ft.Container:
@@ -179,7 +189,9 @@ def app_header(page: ft.Page, subtitle_content=None, on_voltar=None):
             avatar_box,
             ft.Row(
                 controls=[
-                    ft.Text(f"Olá, {DISPLAY_NAME['nome']}", size=17, weight=ft.FontWeight.BOLD, color=COLOR_WHITE),
+                    ft.Text(
+                        t("Olá, {a0}", a0=_nome_do_criador()), size=17, weight=ft.FontWeight.BOLD, color=COLOR_WHITE
+                    ),
                     ft.Row(controls=[status_dot, status_label], spacing=6),
                 ],
                 spacing=10,
@@ -251,33 +263,33 @@ def section_header(page: ft.Page, title: str, subtitle: str = "", on_back=None):
 def abrir_url(page, url):
     """Entrega o destino ao aplicativo externo e oferece alternativa em falhas."""
     if not isinstance(url, str) or not url.startswith(("https://", "http://")):
-        page.open(ft.SnackBar(content=ft.Text("Este link não está disponível.")))
+        page.open(ft.SnackBar(content=ft.Text(t("Este link não está disponível."))))
         return
 
     def falha():
         async def copiar(e):
             try:
                 await ft.Clipboard().set(url)
-                page.open(ft.SnackBar(content=ft.Text("Link copiado.")))
+                page.open(ft.SnackBar(content=ft.Text(t("Link copiado."))))
             except Exception as err:
                 # Sem área de transferência o criador copia à mão (o diálogo
                 # mostra o endereço), mas o suporte fica sabendo do porquê.
                 from services import diagnostico
 
                 diagnostico.erro(err, "copiar o link")
-                page.open(ft.SnackBar(content=ft.Text("Selecione o endereço abaixo para copiar.")))
+                page.open(ft.SnackBar(content=ft.Text(t("Selecione o endereço abaixo para copiar."))))
 
         page.open(
             ft.AlertDialog(
-                title=ft.Text("Não foi possível abrir o link"),
+                title=ft.Text(t("Não foi possível abrir o link")),
                 content=ft.Column(
                     [
-                        ft.Text("Copie o endereço e abra no navegador."),
+                        ft.Text(t("Copie o endereço e abra no navegador.")),
                         ft.Text(url, selectable=True, size=12),
                     ],
                     tight=True,
                 ),
-                actions=[ft.TextButton("Copiar link", on_click=copiar)],
+                actions=[ft.TextButton(t("Copiar link"), on_click=copiar)],
             )
         )
 
@@ -324,8 +336,8 @@ def _status_line() -> ft.Text:
     st = app_state.snapshot()
     texto = status_text(st["online"], st["pending"])
     if st["last_sync_at"]:
-        hora = time.strftime("%d/%m %H:%M", time.localtime(st["last_sync_at"]))
-        texto += f" · sincronizado {hora}"
+        hora = time.strftime(i18n.formato_de_hora_curta(), time.localtime(st["last_sync_at"]))
+        texto += t(" · sincronizado {hora}", hora=hora)
     return ft.Text(texto, size=12, color="#9CA3AF")
 
 
@@ -343,7 +355,13 @@ def _linha_bloqueio() -> ft.Container:
             [
                 ft.Icon(ft.Icons.FINGERPRINT, size=19, color="#C4B5FD"),
                 ft.Text(
-                    "Pedir digital ao abrir", size=14, color=COLOR_TEXT_ON_DARK, weight=ft.FontWeight.W_600, expand=True
+                    t(
+                        "Pedir digital ao abrir",
+                    ),
+                    size=14,
+                    color=COLOR_TEXT_ON_DARK,
+                    weight=ft.FontWeight.W_600,
+                    expand=True,
                 ),
                 chave,
             ],
@@ -368,23 +386,30 @@ def open_account(page: ft.Page):
 
         return _run
 
+    def _escolher_idioma(codigo):
+        # Fecha o menu e troca: quem registrou o que fazer depois da troca (main.py) remonta a tela.
+        close()
+        idioma.trocar_idioma(page, codigo)
+
     divisor = ft.Divider(height=1, color=COLOR_SURFACE_LIGHT)
     menu = [
         ft.Text(shell_email(), size=12.5, color="#D1D5DB", max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
         _status_line(),
         ft.Container(height=6),
+        idioma.bandeiras_do_idioma(_escolher_idioma),
+        ft.Container(height=4),
     ]
     if not _extra["email_verificado"] and _conta["verificar"]:
         menu.append(
-            _conta_item(ft.Icons.MARK_EMAIL_UNREAD_OUTLINED, "Verificar e-mail", "#FCD34D", _disparar("verificar"))
+            _conta_item(ft.Icons.MARK_EMAIL_UNREAD_OUTLINED, t("Verificar e-mail"), "#FCD34D", _disparar("verificar"))
         )
-    menu.append(_conta_item(ft.Icons.ACCOUNT_CIRCLE, "Perfil do criador", "#C4B5FD", _disparar("perfil")))
-    menu.append(_conta_item(ft.Icons.SYNC, "Sincronizar agora", "#C4B5FD", _disparar("sincronizar")))
+    menu.append(_conta_item(ft.Icons.ACCOUNT_CIRCLE, t("Perfil do criador"), "#C4B5FD", _disparar("perfil")))
+    menu.append(_conta_item(ft.Icons.SYNC, t("Sincronizar agora"), "#C4B5FD", _disparar("sincronizar")))
     if _extra["substituidos"] and _conta["substituidos"]:
         menu.append(
             _conta_item(
                 ft.Icons.HISTORY,
-                f"Alterações substituídas ({_extra['substituidos']})",
+                t("Alterações substituídas ({a0})", a0=_extra["substituidos"]),
                 "#FCD34D",
                 _disparar("substituidos"),
             )
@@ -393,41 +418,54 @@ def open_account(page: ft.Page):
         menu.append(
             _conta_item(
                 ft.Icons.SYNC_PROBLEM,
-                f"Registros não aceitos ({_extra['recusados']})",
+                t("Registros não aceitos ({a0})", a0=_extra["recusados"]),
                 "#FCA5A5",
                 _disparar("recusados"),
             )
         )
     menu += [
         divisor,
-        _conta_item(ft.Icons.KEY, "Alterar senha", "#C4B5FD", _disparar("senha")),
+        _conta_item(ft.Icons.KEY, t("Alterar senha"), "#C4B5FD", _disparar("senha")),
     ]
     if _conta["diagnostico"]:
         from services import diagnostico
 
         registrados = len(diagnostico.erros())
-        rotulo = f"Diagnóstico ({registrados} erro(s))" if registrados else "Diagnóstico"
+        rotulo = t("Diagnóstico ({registrados} erro(s))", registrados=registrados) if registrados else t("Diagnóstico")
         menu.append(_conta_item(ft.Icons.BUG_REPORT_OUTLINED, rotulo, "#FBBF24", _disparar("diagnostico")))
     if _conta["bloqueio"] and biometria.disponivel():
         menu.append(_linha_bloqueio())
     menu += [
         divisor,
+        # Os documentos do site, abertos no idioma do app.
+        _conta_item(
+            ft.Icons.GAVEL_OUTLINED,
+            t("Termos de Uso"),
+            "#93C5FD",
+            lambda e: (close(), abrir_url(page, i18n.pagina_no_idioma(TERMOS_URL))),
+        ),
         _conta_item(
             ft.Icons.PRIVACY_TIP_OUTLINED,
-            "Política de privacidade",
+            t("Política de Privacidade"),
             "#93C5FD",
-            lambda e: (close(), abrir_url(page, PRIVACY_URL)),
+            lambda e: (close(), abrir_url(page, i18n.pagina_no_idioma(PRIVACY_URL))),
         ),
-        _conta_item(ft.Icons.DELETE_FOREVER_OUTLINED, "Excluir conta e dados", COLOR_ERROR, _disparar("excluir")),
+        _conta_item(
+            ft.Icons.COOKIE_OUTLINED,
+            t("Política de Cookies"),
+            "#93C5FD",
+            lambda e: (close(), abrir_url(page, i18n.pagina_no_idioma(COOKIES_URL))),
+        ),
+        _conta_item(ft.Icons.DELETE_FOREVER_OUTLINED, t("Excluir conta e dados"), COLOR_ERROR, _disparar("excluir")),
         divisor,
-        _conta_item(ft.Icons.LOGOUT, "Sair", COLOR_ERROR, lambda e: (close(), _nav["on_logout"](e))),
+        _conta_item(ft.Icons.LOGOUT, t("Sair"), COLOR_ERROR, lambda e: (close(), _nav["on_logout"](e))),
     ]
 
     # O menu cresce com a situação da conta; em tela baixa ele rola.
     altura = min(76 + 46 * len(menu), max(280, (getattr(page, "height", 0) or 844) - 280))
     dlg = ft.AlertDialog(
         modal=False,
-        title=ft.Text("Conta", color=COLOR_WHITE, weight=ft.FontWeight.BOLD),
+        title=ft.Text(t("Conta"), color=COLOR_WHITE, weight=ft.FontWeight.BOLD),
         bgcolor=COLOR_SURFACE,
         content=ft.Container(
             width=300,
@@ -445,7 +483,7 @@ def set_account_email(email: str):
 
 
 def shell_email() -> str:
-    return _EMAIL or "Sua conta"
+    return _EMAIL or t("Sua conta")
 
 
 # ----------------------------------------------------------
@@ -457,11 +495,11 @@ def bottom_nav(page: ft.Page, selected: int = 0):
     """Barra de navegação inferior customizada: compacta (ícones + rótulos
     rentes), sem o espaçamento superior do componente nativo."""
     itens = [
-        (ft.Icons.HOME_OUTLINED, ft.Icons.HOME, "Painel", 0),
-        (ft.Icons.PETS_OUTLINED, ft.Icons.PETS, "Aves", 1),
-        (ft.Icons.FAVORITE_BORDER, ft.Icons.FAVORITE, "Reprodução", 2),
-        (ft.Icons.ACCOUNT_TREE_OUTLINED, ft.Icons.ACCOUNT_TREE, "Consulta", 3),
-        (ft.Icons.PERSON_OUTLINE, ft.Icons.PERSON, "Conta", 4),
+        (ft.Icons.HOME_OUTLINED, ft.Icons.HOME, t("Painel"), 0),
+        (ft.Icons.PETS_OUTLINED, ft.Icons.PETS, t("Aves"), 1),
+        (ft.Icons.FAVORITE_BORDER, ft.Icons.FAVORITE, t("Reprodução"), 2),
+        (ft.Icons.ACCOUNT_TREE_OUTLINED, ft.Icons.ACCOUNT_TREE, t("Consulta"), 3),
+        (ft.Icons.PERSON_OUTLINE, ft.Icons.PERSON, t("Conta"), 4),
     ]
     _callbacks = ("on_painel", "on_aves", "on_reproducao", "on_consulta")
 
@@ -493,7 +531,7 @@ def bottom_nav(page: ft.Page, selected: int = 0):
                 try:
                     cb()
                 except Exception as err:
-                    _mostrar_erro("Navegação", err)
+                    _mostrar_erro(t("Navegação"), err)
 
             ui.post(page, _run)
 

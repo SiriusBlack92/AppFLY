@@ -8,6 +8,7 @@ from config import (
     COLOR_ERROR,
 )
 from services import app_state, domain
+from services.i18n import t
 
 
 def montar(ctx):
@@ -44,22 +45,24 @@ def montar(ctx):
             leitura_falhou(err, "conferir a exclusão da ave")
             motivo = ""
         if motivo:
-            confirmar_acao(ctx.page, "Não é possível excluir esta ave", motivo, [("Entendi", "#E5E7EB", None)])
+            confirmar_acao(ctx.page, t("Não é possível excluir esta ave"), motivo, [(t("Entendi"), "#E5E7EB", None)])
             return
 
         def _pronto(_):
-            snack_success(ctx.page, "Ave excluída.")
+            snack_success(ctx.page, t("Ave excluída."))
             ctx.go_back()
 
         confirmar_acao(
             ctx.page,
-            "Excluir esta ave?",
-            "A ave some de todos os seus aparelhos. Se ela foi vendida, doada, trocada "
-            "ou morreu, prefira registrar a saída: o histórico dela fica guardado.",
+            t("Excluir esta ave?"),
+            t(
+                "A ave some de todos os seus aparelhos. Se ela foi vendida, doada, trocada ou morreu, prefira "
+                "registrar a saída: o histórico dela fica guardado.",
+            ),
             [
-                ("Cancelar", "#E5E7EB", None),
+                (t("Cancelar"), "#E5E7EB", None),
                 (
-                    "Excluir ave",
+                    t("Excluir ave"),
                     COLOR_ERROR,
                     lambda: rodar_acao(
                         ctx.page,

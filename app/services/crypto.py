@@ -9,6 +9,8 @@ import os
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
+from services.i18n import t
+
 MAGIC_V2 = b"FLY2"
 _device_key = None
 
@@ -17,13 +19,13 @@ def configure_key(key: bytes):
     """Recebe chave aleatória do cofre nativo; nunca a persiste em claro."""
     global _device_key
     if len(key) != 32:
-        raise ValueError("Chave de armazenamento inválida")
+        raise ValueError(t("Chave de armazenamento inválida"))
     _device_key = bytes(key)
 
 
 def _key():
     if _device_key is None:
-        raise RuntimeError("O armazenamento seguro ainda não foi inicializado.")
+        raise RuntimeError(t("O armazenamento seguro ainda não foi inicializado."))
     return _device_key
 
 

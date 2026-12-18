@@ -8,6 +8,7 @@
 # Uso: python tests/test_ferramentas_build.py
 # ============================================================
 import importlib
+import json
 import os
 import shutil
 import sys
@@ -30,6 +31,7 @@ _contagem = {"n": 0}
 COBERTURA = {
     "test_endereco_do_servidor": ["X01"],
     "test_enderecos_do_apk_de_teste": ["X01"],
+    "test_enderecos_de_producao": ["X01"],
     "test_manifesto_do_apk_de_teste": ["X01"],
     "test_manifesto_do_build_de_loja": ["X01"],
 }
@@ -115,14 +117,10 @@ def test_enderecos_do_apk_de_teste():
     area = pasta_nova()
     try:
         shutil.copy2(RAIZ / "config.py", area / "config.py")
-        with via.etapa("Os três endereços apontam para o servidor da rede"):
+        with via.etapa("Os endereços apontam para o servidor da rede"):
             build_release._endpoints_desenvolvimento(area, "http://192.168.15.8:8000")
             texto = (area / "config.py").read_text(encoding="utf-8")
-            for nome, caminho in (
-                ("API_BASE_URL", "/api/v1"),
-                ("PRIVACY_URL", "/privacidade"),
-                ("ACCOUNT_DELETION_URL", "/excluir-conta"),
-            ):
+            for nome, caminho in build_release.PAGINAS:
                 via.confere(
                     f'{nome} = "http://192.168.15.8:8000{caminho}"' in texto,
                     f"{nome} trocado",
@@ -131,6 +129,71 @@ def test_enderecos_do_apk_de_teste():
         with via.etapa("Continua sendo um build de teste"):
             via.confere("EM_PRODUCAO = False" in texto, "não foi marcado como produção")
     finally:
+        shutil.rmtree(area, ignore_errors=True)
+
+
+def test_enderecos_de_producao():
+    # O build de loja troca os cinco endereços; Termos e Cookies podem não estar no release.json.
+    via = Via("X01", _contagem)
+    area = pasta_nova()
+    raiz_real = build_release.ROOT
+    build_release.ROOT = pasta_nova()  # o release.json é lido daqui
+    base = {
+        "API_BASE_URL": "https://appfly.com.br/api/v1",
+        "ACCOUNT_DELETION_URL": "https://appfly.com.br/excluir-conta",
+    }
+    try:
+        with via.etapa("release.json antigo: Termos e Cookies ficam ao lado da Política de Privacidade"):
+            (build_release.ROOT / "release.json").write_text(
+                json.dumps({**base, "PRIVACY_URL": "https://appfly.com.br/privacidade"}), encoding="utf-8"
+            )
+            shutil.copy2(RAIZ / "config.py", area / "config.py")
+            build_release._endpoints_producao(area)
+            texto = (area / "config.py").read_text(encoding="utf-8")
+            linhas = [linha for linha in texto.splitlines() if linha.startswith(("TERMOS_URL", "COOKIES_URL"))]
+            via.confere(
+                linhas
+                == ['TERMOS_URL = "https://appfly.com.br/termos"', 'COOKIES_URL = "https://appfly.com.br/cookies"'],
+                "os dois endereços derivados da Política de Privacidade",
+                obtido=linhas,
+            )
+            via.confere("EM_PRODUCAO = True" in texto, "marcado como produção")
+        with via.etapa("release.json com os cinco: vale o que está nele"):
+            shutil.copy2(RAIZ / "config.py", area / "config.py")
+            (build_release.ROOT / "release.json").write_text(
+                json.dumps(
+                    {
+                        **base,
+                        "PRIVACY_URL": "https://appfly.com.br/privacidade",
+                        "TERMOS_URL": "https://ajuda.appfly.com.br/termos",
+                        "COOKIES_URL": "https://ajuda.appfly.com.br/cookies",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            build_release._endpoints_producao(area)
+            texto = (area / "config.py").read_text(encoding="utf-8")
+            linhas = [linha for linha in texto.splitlines() if linha.startswith(("TERMOS_URL", "COOKIES_URL"))]
+            via.confere(
+                linhas
+                == [
+                    'TERMOS_URL = "https://ajuda.appfly.com.br/termos"',
+                    'COOKIES_URL = "https://ajuda.appfly.com.br/cookies"',
+                ],
+                "os endereços dados no release.json",
+                obtido=linhas,
+            )
+        with via.etapa("Endereço que não é https continua recusado"):
+            (build_release.ROOT / "release.json").write_text(
+                json.dumps({**base, "PRIVACY_URL": "http://appfly.com.br/privacidade"}), encoding="utf-8"
+            )
+            try:
+                build_release._endpoints_producao(area)
+                via.confere(False, "build recusado", obtido="aceitou http://")
+            except RuntimeError as err:
+                via.confere("PRIVACY_URL" in str(err), "build recusado", obtido=str(err))
+    finally:
+        build_release.ROOT = raiz_real
         shutil.rmtree(area, ignore_errors=True)
 
 

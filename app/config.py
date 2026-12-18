@@ -10,6 +10,8 @@
 # pelos endereços de produção antes de empacotar o app.
 API_BASE_URL = "http://127.0.0.1:8000/api/v1"
 PRIVACY_URL = "http://127.0.0.1:8000/privacidade"
+TERMOS_URL = "http://127.0.0.1:8000/termos"
+COOKIES_URL = "http://127.0.0.1:8000/cookies"
 ACCOUNT_DELETION_URL = "http://127.0.0.1:8000/excluir-conta"
 EM_PRODUCAO = False
 
@@ -53,14 +55,28 @@ COLOR_GRADIENT = [COLOR_VIOLET, COLOR_BLUE]
 COLOR_SNACK_SUCCESS = "#43A047"
 COLOR_SNACK_ERROR = "#E53935"
 
+
 # ------------------------------------------------------------
 # Rótulos do domínio (plantel)
 # ------------------------------------------------------------
-SEXO_ROTULOS = {
-    "M": "Macho",
-    "F": "Fêmea",
-    "": "Não identificado",
-}
+def _rotulos(textos: dict):
+    """Tabela de rótulos traduzida na consulta (services.i18n.Rotulos).
+
+    O import fica dentro da função: o pacote services importa este módulo (pelo api_client),
+    e um import no topo dos dois lados seria circular.
+    """
+    from services.i18n import Rotulos
+
+    return Rotulos(textos)
+
+
+SEXO_ROTULOS = _rotulos(
+    {
+        "M": "Macho",
+        "F": "Fêmea",
+        "": "Não identificado",
+    }
+)
 
 # Azul para macho e rosa para fêmea: leitura imediata na lista e na árvore.
 SEXO_CORES = {
@@ -69,16 +85,20 @@ SEXO_CORES = {
     "": "#9CA3AF",
 }
 
-ENTRADA_ROTULOS = {
-    "COMPRA": "Comprada",
-    "NASCIMENTO": "Nasceu aqui",
-    "DOACAO": "Doação",
-    "TROCA": "Troca",
-}
+ENTRADA_ROTULOS = _rotulos(
+    {
+        "COMPRA": "Comprada",
+        "NASCIMENTO": "Nasceu aqui",
+        "DOACAO": "Doação",
+        "TROCA": "Troca",
+    }
+)
 
-SAIDA_ROTULOS = {
-    "VENDA": "Venda",
-    "OBITO": "Óbito",
-    "DOACAO": "Doação",
-    "TROCA": "Troca",
-}
+SAIDA_ROTULOS = _rotulos(
+    {
+        "VENDA": "Venda",
+        "OBITO": "Óbito",
+        "DOACAO": "Doação",
+        "TROCA": "Troca",
+    }
+)

@@ -15,6 +15,7 @@ from config import APP_NAME, SEXO_CORES
 from fpdf import FPDF
 
 from services import domain, pedigree
+from services.i18n import t
 
 LARGURA = 210  # A4 retrato (mm)
 MARGEM = 12
@@ -114,7 +115,18 @@ class Documento(FPDF):
         self.set_y(-13)
         self.set_font("Helvetica", "I", 7.5)
         self.set_text_color(*COR_SUAVE)
-        self.cell(0, 5, latin(f"{APP_NAME} · Controle de Plantel · emitido em {self.emitido_em}"), align="C")
+        self.cell(
+            0,
+            5,
+            latin(
+                t(
+                    "{APP_NAME} · Controle de Plantel · emitido em {a0}",
+                    APP_NAME=APP_NAME,
+                    a0=self.emitido_em,
+                )
+            ),
+            align="C",
+        )
 
 
 def cabecalho(pdf, titulo: str, subtitulo: str, preferencias: dict) -> float:
@@ -159,7 +171,7 @@ def _celula(pdf, x: float, y: float, largura: float, no, destaque: bool = False)
             cor, texto, estilo = TEXTO_AVISO, pedigree.ROTULO_ESTADO.get(estado, ""), ""
         else:
             pdf.set_fill_color(*COR_VAZIO)
-            cor, texto, estilo = COR_SUAVE, "Não informado", "I"
+            cor, texto, estilo = COR_SUAVE, t("Não informado"), "I"
         pdf.rect(x, y, largura, ALTURA_CELULA, style="FD")
         pdf.set_font("Helvetica", estilo, 8.5)
         pdf.set_text_color(*cor)
@@ -200,14 +212,14 @@ def gerar(ave: dict, obter_ave, preferencias: dict = None, emitido_em=None) -> b
     pdf.set_auto_page_break(auto=True, margin=16)
     pdf.add_page()
 
-    topo = cabecalho(pdf, "PEDIGREE", "Genealogia da ave até os tataravós", preferencias)
+    topo = cabecalho(pdf, "PEDIGREE", t("Genealogia da ave até os tataravós"), preferencias)
 
     # ---- ave consultada (cada texto começa numa linha nova: cell() não
     # quebra linha sozinho)
     pdf.set_xy(MARGEM, topo + 7)
     pdf.set_font("Helvetica", "B", 7.5)
     pdf.set_text_color(*VIOLETA)
-    pdf.cell(0, 5, "AVE CONSULTADA")
+    pdf.cell(0, 5, t("AVE CONSULTADA"))
     pdf.ln(5.5)
     pdf.set_font("Helvetica", "B", 18)
     pdf.set_text_color(*COR_TEXTO)
@@ -218,7 +230,7 @@ def gerar(ave: dict, obter_ave, preferencias: dict = None, emitido_em=None) -> b
             ave.get("nome") or "",
             domain.sexo_rotulo(ave.get("sexo")) if ave.get("sexo") else "",
             ave.get("cor") or "",
-            "nascida em " + domain.data_br(ave.get("data_nascimento")) if ave.get("data_nascimento") else "",
+            t("nascida em ") + domain.data_br(ave.get("data_nascimento")) if ave.get("data_nascimento") else "",
         )
         if item
     ]
@@ -250,7 +262,7 @@ def gerar(ave: dict, obter_ave, preferencias: dict = None, emitido_em=None) -> b
         pdf.set_text_color(*COR_SUAVE)
         pdf.set_font("Helvetica", "", 7.5)
         pdf.set_xy(MARGEM, y + 6.8)
-        pdf.cell(ROTULO_GERACAO, 4, f"{indice + 1}ª geração")
+        pdf.cell(ROTULO_GERACAO, 4, t("{a0}ª geração", a0=indice + 1))
 
         for n, linha in enumerate(linhas):
             for coluna, no in enumerate(linha):
@@ -271,5 +283,5 @@ def gerar(ave: dict, obter_ave, preferencias: dict = None, emitido_em=None) -> b
     pdf.set_xy(MARGEM, y)
     pdf.set_font("Helvetica", "I", 8)
     pdf.set_text_color(*COR_SUAVE)
-    pdf.cell(0, 5, latin("As casas “não informado” são aves que ainda não foram cadastradas no plantel."))
+    pdf.cell(0, 5, latin(t("As casas “não informado” são aves que ainda não foram cadastradas no plantel.")))
     return bytes(pdf.output())

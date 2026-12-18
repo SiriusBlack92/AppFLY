@@ -9,6 +9,7 @@
 import flet as ft
 from config import COLOR_SNACK_SUCCESS, COLOR_SURFACE, COLOR_WHITE
 from services import diagnostico
+from services.i18n import t
 
 from components.loading import snack_success
 
@@ -52,20 +53,17 @@ def abrir_exportacao(
     salvo: str = None,
 ):
     """Diálogo que aparece depois que o arquivo está pronto: Compartilhar,
-    Salvar no aparelho ou Fechar. `o_que` nomeia o documento nas mensagens
-    (“pedigree”, “ficha de anotações”) e `artigo` o seu gênero (“o”, “a”),
-    para as frases concordarem."""
+    Salvar no aparelho ou Fechar. `pronto` e `salvo` são as frases do diálogo
+    (“O pedigree está pronto. …”, “Pedigree salvo.”), já no idioma do app;
+    `o_que` e `artigo` (“o”, “a”) só nomeiam o documento no registro do
+    diagnóstico, que vai para o suporte em português."""
     estado = {"aberto": True}
-    if artigo == "a":
-        pronto = pronto or f"A {o_que} está pronta. Compartilhe ou salve no aparelho."
-        salvo = salvo or f"{o_que.capitalize()} salva."
-    else:
-        pronto = pronto or f"O {o_que} está pronto. Compartilhe ou salve no aparelho."
-        salvo = salvo or f"{o_que.capitalize()} salvo."
+    pronto = pronto or t("O PDF está pronto. Compartilhe ou salve no aparelho.")
+    salvo = salvo or t("PDF salvo.")
     texto = ft.Text(pronto, size=13.5, color="#E5E7EB")
-    botao_compartilhar = ft.TextButton("Compartilhar", icon=ft.Icons.SHARE_OUTLINED)
+    botao_compartilhar = ft.TextButton(t("Compartilhar"), icon=ft.Icons.SHARE_OUTLINED)
     botao_salvar = ft.TextButton(
-        "Salvar no aparelho", icon=ft.Icons.SAVE_OUTLINED, style=ft.ButtonStyle(color=COLOR_SNACK_SUCCESS)
+        t("Salvar no aparelho"), icon=ft.Icons.SAVE_OUTLINED, style=ft.ButtonStyle(color=COLOR_SNACK_SUCCESS)
     )
 
     def aberto():
@@ -85,7 +83,7 @@ def abrir_exportacao(
             except Exception as err:
                 diagnostico.erro(err, f"compartilhar {artigo} {o_que}")
                 if aberto():
-                    texto.value = "Não foi possível compartilhar. Tente salvar no aparelho."
+                    texto.value = t("Não foi possível compartilhar. Tente salvar no aparelho.")
                     page.update()
 
     async def salvar(event=None):
@@ -97,7 +95,7 @@ def abrir_exportacao(
             except Exception as err:
                 diagnostico.erro(err, f"salvar {artigo} {o_que}")
                 if aberto():
-                    texto.value = "Não foi possível salvar. Tente compartilhar."
+                    texto.value = t("Não foi possível salvar. Tente compartilhar.")
                     page.update()
                 return
         if aberto() and caminho:
@@ -116,7 +114,7 @@ def abrir_exportacao(
                 [texto, ft.Row([botao_compartilhar, botao_salvar], wrap=True, spacing=4)], tight=True, spacing=12
             ),
         ),
-        actions=[ft.TextButton("Fechar", style=ft.ButtonStyle(color="#E5E7EB"), on_click=fechar)],
+        actions=[ft.TextButton(t("Fechar"), style=ft.ButtonStyle(color="#E5E7EB"), on_click=fechar)],
     )
     page.open(dialog)
     return dialog

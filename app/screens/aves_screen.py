@@ -17,15 +17,21 @@ from components.form import BotaoPrimario, acompanhar, vazio
 from components.pill_filter import filtros_pill
 from config import COLOR_BG, COLOR_SURFACE, COLOR_TEXT_LIGHT, COLOR_VIOLET, COLOR_WHITE
 from services import domain
+from services.i18n import t
 
-FILTROS = [
-    ("TODAS", "Todas"),
-    ("ATIVAS", "Ativas"),
-    ("INATIVAS", "Inativas"),
-    ("MACHOS", "Machos"),
-    ("FEMEAS", "Fêmeas"),
-    ("FILHOTES", "Filhotes"),
-]
+
+def _filtros() -> list:
+    """Os filtros da lista, com o nome no idioma em vigor."""
+    return [
+        ("TODAS", t("Todas")),
+        ("ATIVAS", t("Ativas")),
+        ("INATIVAS", t("Inativas")),
+        ("MACHOS", t("Machos")),
+        ("FEMEAS", t("Fêmeas")),
+        ("FILHOTES", t("Filhotes")),
+    ]
+
+
 PAGINA = 40
 
 
@@ -34,7 +40,7 @@ def AvesScreen(page: ft.Page, store, on_nova, on_abrir) -> ft.Column:
     ano = date.today().year
 
     busca = ft.TextField(
-        hint_text="Buscar por anilha, nome ou cor",
+        hint_text=t("Buscar por anilha, nome ou cor"),
         prefix_icon=ft.Icons.SEARCH,
         border=ft.border.all(1, "#4B5563"),
         border_radius=12,
@@ -49,7 +55,7 @@ def AvesScreen(page: ft.Page, store, on_nova, on_abrir) -> ft.Column:
 
     lista = ft.Column(spacing=4, scroll=ft.ScrollMode.AUTO, expand=True)
     contador = ft.Text("", size=12.5, color=COLOR_TEXT_LIGHT)
-    botao_nova = BotaoPrimario("Nova ave", lambda e: on_nova())
+    botao_nova = BotaoPrimario(t("Nova ave"), lambda e: on_nova())
 
     def _pintar(*_):
         try:
@@ -59,8 +65,8 @@ def AvesScreen(page: ft.Page, store, on_nova, on_abrir) -> ft.Column:
             return
         achadas = domain.ordenar_aves(domain.filtrar_aves(aves, estado["texto"], estado["filtro"], ano))
         visiveis = achadas[: estado["limite"]]
-        sufixo = f" · nascidos em {ano}" if estado["filtro"] == "FILHOTES" else ""
-        contador.value = f"{len(achadas)} ave(s){sufixo}" if achadas else ""
+        sufixo = t(" · nascidos em {ano}", ano=ano) if estado["filtro"] == "FILHOTES" else ""
+        contador.value = t("{a0} ave(s){sufixo}", a0=len(achadas), sufixo=sufixo) if achadas else ""
         if achadas:
             controles = [bird_card(ave, on_tap=lambda a: on_abrir(a["id"])) for ave in visiveis]
         else:
@@ -69,10 +75,10 @@ def AvesScreen(page: ft.Page, store, on_nova, on_abrir) -> ft.Column:
                     padding=ft.padding.only(top=40, left=24, right=24),
                     content=vazio(
                         ft.Icons.SEARCH_OFF if estado["texto"] else ft.Icons.PETS_OUTLINED,
-                        "Nenhuma ave encontrada" if estado["texto"] else "Nenhuma ave neste filtro",
-                        "Tente outra busca ou outro filtro."
+                        t("Nenhuma ave encontrada") if estado["texto"] else t("Nenhuma ave neste filtro"),
+                        t("Tente outra busca ou outro filtro.")
                         if estado["texto"]
-                        else "Toque em “Nova ave” para cadastrar.",
+                        else t("Toque em “Nova ave” para cadastrar."),
                     ),
                 )
             ]
@@ -95,7 +101,7 @@ def AvesScreen(page: ft.Page, store, on_nova, on_abrir) -> ft.Column:
                         on_click=_mais,
                         alignment=ft.alignment.center,
                         content=ft.Text(
-                            f"Mostrar mais ({restam} restantes)",
+                            t("Mostrar mais ({restam} restantes)", restam=restam),
                             size=13,
                             weight=ft.FontWeight.W_600,
                             color=COLOR_VIOLET,
@@ -112,7 +118,7 @@ def AvesScreen(page: ft.Page, store, on_nova, on_abrir) -> ft.Column:
         estado["limite"] = PAGINA
         _pintar()
 
-    pils, _selecionar = filtros_pill(FILTROS, "TODAS", _ao_filtrar)
+    pils, _selecionar = filtros_pill(_filtros(), "TODAS", _ao_filtrar)
 
     def _buscar(e):
         estado["texto"] = busca.value or ""

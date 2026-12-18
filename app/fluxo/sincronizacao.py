@@ -6,6 +6,7 @@ from components import shell
 from components.loading import snack_error, snack_info, snack_success
 from services import app_state, diagnostico, session_scope, ui
 from services.api_client import erro_autenticacao_definitivo
+from services.i18n import t
 from services.sync import sincronizar
 from services.sync_worker import SyncWorker
 
@@ -47,10 +48,14 @@ def montar(ctx):
                 snack_error(ctx.page, resultado.erro.message)
             elif resultado.bloqueados:
                 snack_info(
-                    ctx.page, f"Sincronizado, mas {resultado.bloqueados} registro(s) não foram aceitos. Veja em Conta."
+                    ctx.page,
+                    t(
+                        "Sincronizado, mas {a0} registro(s) não foram aceitos. Veja em Conta.",
+                        a0=resultado.bloqueados,
+                    ),
                 )
             else:
-                snack_success(ctx.page, "Tudo sincronizado.")
+                snack_success(ctx.page, t("Tudo sincronizado."))
 
         ui.post(ctx.page, _na_tela, active=lambda: session_scope.valid(token))
 
@@ -74,7 +79,7 @@ def montar(ctx):
         """Menu Conta → Sincronizar agora: o resultado aparece como aviso."""
         worker = ctx.estado.get("worker")
         if not worker or not worker.pedir(manual=True):
-            snack_info(ctx.page, "A sincronização começa sozinha em instantes.")
+            snack_info(ctx.page, t("A sincronização começa sozinha em instantes."))
 
     def _entrar():
         """Abre o painel (conta já desbloqueada) e liga a sincronização."""
@@ -93,7 +98,7 @@ def montar(ctx):
         """O servidor encerrou a sessão (senha redefinida em outro aparelho,
         conta excluída, muito tempo sem entrar). Os dados deste aparelho
         ficam; basta entrar de novo."""
-        ctx._sair("A sessão foi encerrada. Entre novamente para continuar usando este aparelho.")
+        ctx._sair(t("A sessão foi encerrada. Entre novamente para continuar usando este aparelho."))
 
     def _ao_mudar_foco(e):
         # Voltando para o app: confere o servidor em seguida.

@@ -22,6 +22,7 @@ from config import (
     SEXO_ROTULOS,
 )
 from services import diagnostico, domain
+from services.i18n import t
 
 
 class Escolha:
@@ -139,11 +140,11 @@ class CampoData(_Casca):
         self._casca.content.controls[1].controls.append(self._texto_icone)
         self._casca.on_click = self.abrir
         self._casca.ink = True
-        self._mostrar(domain.data_br(self.valor), "Selecionar")
+        self._mostrar(domain.data_br(self.valor), t("Selecionar"))
 
     def definir(self, valor: str):
         self.valor = valor or ""
-        self._mostrar(domain.data_br(self.valor), "Selecionar")
+        self._mostrar(domain.data_br(self.valor), t("Selecionar"))
 
     def abrir(self, e=None):
         try:
@@ -155,10 +156,10 @@ class CampoData(_Casca):
             last_date=date(2100, 12, 31),
             current_date=atual,
             help_text=self._titulo,
-            cancel_text="Cancelar",
-            confirm_text="Confirmar",
-            field_hint_text="dd/mm/aaaa",
-            field_label_text="Data",
+            cancel_text=t("Cancelar"),
+            confirm_text=t("Confirmar"),
+            field_hint_text=t("dd/mm/aaaa"),
+            field_label_text=t("Data"),
             on_change=self._mudou,
         )
         self.page.open(calendario)
@@ -210,12 +211,12 @@ class CampoAve(_Casca):
             diagnostico.erro(err, "mostrar a ave no campo")
             ave = None
         if ave is None:
-            return "Ave não encontrada"
+            return t("Ave não encontrada")
         return f"{domain.anilha(ave)} · {ave.get('nome') or ''}".rstrip(" ·")
 
     def definir(self, ave_id: str, avisar: bool = True):
         self.valor = ave_id or ""
-        self._mostrar(self._rotulo_de(self.valor), "Selecionar ave")
+        self._mostrar(self._rotulo_de(self.valor), t("Selecionar ave"))
         try:
             self.controle.update()
         except Exception:
@@ -232,7 +233,7 @@ class CampoAve(_Casca):
             aves = []
         escolher_ave(
             self.page,
-            "Selecione a ave",
+            t("Selecione a ave"),
             aves,
             sexo=self.sexo,
             ao_escolher=lambda ave: self.definir(ave["id"]),
@@ -271,7 +272,7 @@ def escolher_ano(page: ft.Page, titulo: str, anos, atual: int, ao_escolher) -> N
     dlg = ft.AlertDialog(
         title=ft.Text(titulo, color=COLOR_TEXT, weight=ft.FontWeight.BOLD),
         content=ft.Container(width=220, height=340, content=ft.Column(opcoes, scroll=ft.ScrollMode.AUTO, spacing=4)),
-        actions=[ft.TextButton("Cancelar", on_click=lambda e: _fechar())],
+        actions=[ft.TextButton(t("Cancelar"), on_click=lambda e: _fechar())],
     )
     holder["dlg"] = dlg
     page.open(dlg)
@@ -289,7 +290,7 @@ def escolher_ave(page: ft.Page, titulo: str, aves: list, ao_escolher, sexo: str 
     candidatos = [a for a in aves if not sexo or a.get("sexo") == sexo]
     dlg_holder = {}
     busca = ft.TextField(
-        label="Buscar por anilha, nome ou cor",
+        label=t("Buscar por anilha, nome ou cor"),
         prefix_icon=ft.Icons.SEARCH,
         border_radius=12,
         bgcolor=COLOR_BG,
@@ -348,7 +349,14 @@ def escolher_ave(page: ft.Page, titulo: str, aves: list, ao_escolher, sexo: str 
                 ft.Container(
                     padding=ft.padding.all(16),
                     content=ft.Text(
-                        f"Nenhuma ave encontrada para “{texto}”." if texto else "Nenhuma ave cadastrada neste grupo.",
+                        t(
+                            "Nenhuma ave encontrada para “{texto}”.",
+                            texto=texto,
+                        )
+                        if texto
+                        else t(
+                            "Nenhuma ave cadastrada neste grupo.",
+                        ),
                         size=13,
                         color=COLOR_TEXT_LIGHT,
                         text_align=ft.TextAlign.CENTER,
@@ -367,10 +375,12 @@ def escolher_ave(page: ft.Page, titulo: str, aves: list, ao_escolher, sexo: str 
     if ao_limpar:
         acoes.append(
             ft.TextButton(
-                "Limpar seleção", style=ft.ButtonStyle(color=COLOR_ERROR), on_click=lambda e: (_fechar(), ao_limpar())
+                t("Limpar seleção"),
+                style=ft.ButtonStyle(color=COLOR_ERROR),
+                on_click=lambda e: (_fechar(), ao_limpar()),
             )
         )
-    acoes.append(ft.TextButton("Cancelar", on_click=lambda e: _fechar()))
+    acoes.append(ft.TextButton(t("Cancelar"), on_click=lambda e: _fechar()))
     dlg = ft.AlertDialog(
         title=ft.Text(titulo, color=COLOR_TEXT, weight=ft.FontWeight.BOLD),
         content=ft.Container(width=340, content=ft.Column([busca, lista], spacing=8, tight=True)),

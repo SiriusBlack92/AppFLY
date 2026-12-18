@@ -50,15 +50,30 @@ def _trocar(texto: str, nome: str, valor: str) -> str:
     return padrao.sub(lambda _: f'{nome} = "{valor}"', texto, count=1)
 
 
+# O que o app procura no servidor: a API e as páginas que abre no navegador.
+PAGINAS = (
+    ("API_BASE_URL", "/api/v1"),
+    ("PRIVACY_URL", "/privacidade"),
+    ("ACCOUNT_DELETION_URL", "/excluir-conta"),
+    ("TERMOS_URL", "/termos"),
+    ("COOKIES_URL", "/cookies"),
+)
+
+
 def _endpoints_producao(area: Path):
     """Release da loja só sai com os endereços reais de produção."""
     arquivo = ROOT / "release.json"
     if not arquivo.is_file():
         raise RuntimeError("release.json ausente na raiz do AppFLY; informe os endereços de produção")
     urls = json.loads(arquivo.read_text(encoding="utf-8"))
+    # Termos e Cookies ficam ao lado da Política de Privacidade: um release.json antigo, sem
+    # os dois endereços, continua valendo.
+    partes = urlsplit(str(urls.get("PRIVACY_URL", "")))
+    for nome, caminho in PAGINAS[3:]:
+        urls.setdefault(nome, f"{partes.scheme}://{partes.netloc}{caminho}")
     config = area / "config.py"
     texto = config.read_text(encoding="utf-8")
-    for nome in ("API_BASE_URL", "PRIVACY_URL", "ACCOUNT_DELETION_URL"):
+    for nome in [pagina[0] for pagina in PAGINAS]:
         valor = str(urls.get(nome, ""))
         if not valor.startswith("https://"):
             raise RuntimeError(f"{nome} em release.json precisa ser um endereço https://")
@@ -93,11 +108,7 @@ def _endpoints_desenvolvimento(area: Path, base: str):
     deste computador (127.0.0.1) ou da rede local."""
     config = area / "config.py"
     texto = config.read_text(encoding="utf-8")
-    for nome, caminho in (
-        ("API_BASE_URL", "/api/v1"),
-        ("PRIVACY_URL", "/privacidade"),
-        ("ACCOUNT_DELETION_URL", "/excluir-conta"),
-    ):
+    for nome, caminho in PAGINAS:
         texto = _trocar(texto, nome, base + caminho)
     config.write_text(texto, encoding="utf-8")
 
@@ -215,10 +226,12 @@ def build():
         str(numero),
         "--build-version",
         version,
+        # O fundo de cada splash é o da própria arte (assets/splash.png e
+        # splash_dark.png): o sistema usa esta cor na moldura, ao redor dela.
         "--splash-color",
         "#FFFFFF",
         "--splash-dark-color",
-        "#FFFFFF",
+        "#111112",
     ]
     print(f"Preparando {version} ({metadata['distribution']}); fontes {metadata['source_sha256'][:16]}", flush=True)
     # Primeira etapa gera o shell (pode falhar antes dos ajustes nativos e da

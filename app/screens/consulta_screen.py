@@ -27,8 +27,14 @@ from components.loading import snack_error
 from components.pill_filter import filtros_pill
 from config import COLOR_BG, COLOR_SURFACE, COLOR_TEXT, COLOR_TEXT_LIGHT, COLOR_VIOLET, COLOR_WHITE, SEXO_CORES
 from services import domain, pedigree, pedigree_pdf
+from services.i18n import t
 
-MODOS = [("TABELA", "Tabela"), ("ARVORE", "Árvore")]
+
+def _modos() -> list:
+    """Tabela ou árvore, com o nome no idioma em vigor."""
+    return [("TABELA", t("Tabela")), ("ARVORE", t("Árvore"))]
+
+
 ROTULO_GERACAO = 70  # coluna dos títulos de geração, à esquerda
 ALTURA_ARVORE = 440
 
@@ -37,7 +43,7 @@ def _celula(no, largura: int, on_abrir) -> ft.Control:
     """Uma casa da tabela: ave, “não informado” ou aviso."""
     if no is None or no["ave"] is None:
         if no is None:
-            fundo, borda, cor, texto = "#F9FAFB", "#E5E7EB", "#9CA3AF", "Não informado"
+            fundo, borda, cor, texto = "#F9FAFB", "#E5E7EB", "#9CA3AF", t("Não informado")
         else:
             fundo, borda, cor = "#FEF3C7", "#FCD34D", "#92400E"
             texto = pedigree.ROTULO_ESTADO.get(no.get("estado"), "")
@@ -83,7 +89,7 @@ def _celula(no, largura: int, on_abrir) -> ft.Control:
         border=ft.border.all(1, "#E5E7EB"),
         ink=bool(on_abrir),
         on_click=(lambda e, ave_id=ave["id"]: on_abrir(ave_id)) if on_abrir else None,
-        tooltip="Ver a ficha" if on_abrir else None,
+        tooltip=t("Ver a ficha") if on_abrir else None,
         padding=ft.padding.symmetric(horizontal=8),
         content=ft.Row(
             [
@@ -117,7 +123,7 @@ def _tabela(niveis: list, largura: int, on_abrir) -> ft.Control:
                     [
                         ft.Column(
                             [
-                                ft.Text(f"{indice + 1}ª geração", size=10.5, color=COLOR_TEXT_LIGHT),
+                                ft.Text(t("{a0}ª geração", a0=indice + 1), size=10.5, color=COLOR_TEXT_LIGHT),
                                 ft.Text(titulo, size=13.5, weight=ft.FontWeight.BOLD, color=COLOR_VIOLET),
                             ],
                             spacing=1,
@@ -159,8 +165,8 @@ def _dica_da_arvore(page) -> str:
     """Como se aproxima: no celular é o gesto de pinça; com mouse, a roda."""
     toque = str(getattr(page, "platform", "") or "").lower() in ("android", "ios")
     if toque:
-        return "Arraste para ver a árvore inteira · pince para aproximar"
-    return "Arraste para ver a árvore inteira · roda do mouse para aproximar"
+        return t("Arraste para ver a árvore inteira · pince para aproximar")
+    return t("Arraste para ver a árvore inteira · roda do mouse para aproximar")
 
 
 def ConsultaScreen(
@@ -189,7 +195,7 @@ def ConsultaScreen(
             on_consultando(ave, modo or estado["modo"])
 
     busca = ft.TextField(
-        hint_text="Buscar pela anilha ou pelo nome",
+        hint_text=t("Buscar pela anilha ou pelo nome"),
         value=domain.anilha(ave_inicial) if ave_inicial else "",
         prefix_icon=ft.Icons.SEARCH,
         border=ft.border.all(1, "#4B5563"),
@@ -236,11 +242,11 @@ def ConsultaScreen(
         estado["recem_montada"] = True
         zoom = ft.Row(
             [
-                _botao_icone(ft.Icons.REMOVE, "Afastar", lambda e: arvore.aproximar(0.8)),
+                _botao_icone(ft.Icons.REMOVE, t("Afastar"), lambda e: arvore.aproximar(0.8)),
                 ft.Container(padding=ft.padding.symmetric(horizontal=8), content=escala_texto),
-                _botao_icone(ft.Icons.ADD, "Aproximar", lambda e: arvore.aproximar(1.25)),
+                _botao_icone(ft.Icons.ADD, t("Aproximar"), lambda e: arvore.aproximar(1.25)),
                 ft.Container(width=8),
-                link("Tamanho real", arvore.tamanho_real),
+                link(t("Tamanho real"), arvore.tamanho_real),
             ],
             spacing=0,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,
@@ -272,7 +278,10 @@ def ConsultaScreen(
                 ft.Container(
                     padding=ft.padding.symmetric(horizontal=16),
                     content=aviso(
-                        "Esta ave não está mais no plantel. Talvez tenha sido excluída ou alterada em outro aparelho."
+                        t(
+                            "Esta ave não está mais no plantel. Talvez tenha sido excluída ou alterada em outro "
+                            "aparelho."
+                        )
                     ),
                 )
             )
@@ -282,15 +291,15 @@ def ConsultaScreen(
                     padding=ft.padding.only(top=40, left=24, right=24),
                     content=vazio(
                         ft.Icons.ACCOUNT_TREE_OUTLINED,
-                        "Seu plantel está vazio",
-                        "Cadastre aves para consultar o pedigree.",
+                        t("Seu plantel está vazio"),
+                        t("Cadastre aves para consultar o pedigree."),
                     ),
                 )
             )
             if on_nova:
                 blocos.append(
                     ft.Container(
-                        content=ft.Row([link("Cadastrar ave", on_nova)], alignment=ft.MainAxisAlignment.CENTER)
+                        content=ft.Row([link(t("Cadastrar ave"), on_nova)], alignment=ft.MainAxisAlignment.CENTER)
                     )
                 )
         elif ave is None:
@@ -300,7 +309,10 @@ def ConsultaScreen(
                     ft.Container(
                         padding=ft.padding.symmetric(horizontal=16),
                         content=aviso(
-                            "Digite a anilha ou o nome da ave e toque nela para ver o pedigree.", icone=ft.Icons.SEARCH
+                            t(
+                                "Digite a anilha ou o nome da ave e toque nela para ver o pedigree.",
+                            ),
+                            icone=ft.Icons.SEARCH,
                         ),
                     )
                 )
@@ -320,7 +332,7 @@ def ConsultaScreen(
                             ft.Container(
                                 padding=ft.padding.symmetric(horizontal=24),
                                 content=ft.Text(
-                                    "Só as 30 primeiras aparecem. Refine a busca.", size=12, color=COLOR_TEXT_LIGHT
+                                    t("Só as 30 primeiras aparecem. Refine a busca."), size=12, color=COLOR_TEXT_LIGHT
                                 ),
                             )
                         )
@@ -330,14 +342,14 @@ def ConsultaScreen(
                             padding=ft.padding.only(top=40, left=24, right=24),
                             content=vazio(
                                 ft.Icons.SEARCH_OFF,
-                                "Nenhuma ave encontrada",
-                                "Confira a anilha ou o nome e tente de novo.",
+                                t("Nenhuma ave encontrada"),
+                                t("Confira a anilha ou o nome e tente de novo."),
                             ),
                         )
                     )
         else:
             blocos.append(bird_card(ave, on_tap=(lambda a: on_abrir_ave(a["id"])) if on_abrir_ave else None))
-            pils, _selecionar = filtros_pill(MODOS, estado["modo"], _ao_modo)
+            pils, _selecionar = filtros_pill(_modos(), estado["modo"], _ao_modo)
             blocos.append(ft.Container(padding=ft.padding.symmetric(horizontal=16), content=pils))
             if estado["modo"] == "ARVORE":
                 blocos.append(ft.Container(padding=ft.padding.symmetric(horizontal=16), content=_arvore(ave)))
@@ -377,18 +389,24 @@ def ConsultaScreen(
     def _pdf(e=None):
         _aves, ave = _ler()
         if ave is None:
-            snack_error(page, "Escolha uma ave para gerar o pedigree.")
+            snack_error(page, t("Escolha uma ave para gerar o pedigree."))
             return
         rodar_acao(
             page,
             botao_pdf,
             lambda: on_gerar_pdf(ave),
             ao_sucesso=lambda conteudo: abrir_exportacao(
-                page, pedigree_pdf.nome_do_arquivo(ave), conteudo, f"Pedigree de {domain.anilha(ave)}", o_que="pedigree"
+                page,
+                pedigree_pdf.nome_do_arquivo(ave),
+                conteudo,
+                t("Pedigree de {a0}", a0=domain.anilha(ave)),
+                o_que="pedigree",
+                pronto=t("O pedigree está pronto. Compartilhe ou salve no aparelho."),
+                salvo=t("Pedigree salvo."),
             ),
         )
 
-    botao_pdf = BotaoPrimario("Gerar PDF", _pdf)
+    botao_pdf = BotaoPrimario(t("Gerar PDF"), _pdf)
 
     barra_pdf = ft.Container(
         bgcolor=COLOR_BG,

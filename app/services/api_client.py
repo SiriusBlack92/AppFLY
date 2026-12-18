@@ -10,21 +10,26 @@ import threading
 import requests
 from config import API_BASE_URL, APP_VERSION
 
+from services.i18n import Rotulos, idioma_ativo, t
+
 # Resultado da tentativa de renovar o access token.
 RENOVOU = "renovou"
 SEM_REDE = "sem_rede"  # sem contato: NÃO é falha de sessão
 RECUSADO = "recusado"  # o servidor recusou: a sessão terminou
 
-_ROTULOS = {
-    "name": "Nome",
-    "email": "E-mail",
-    "password": "Senha",
-    "old_password": "Senha atual",
-    "new_password": "Nova senha",
-    "code": "Código",
-    "refresh": "Sessão",
-    "records": "Registros",
-}
+# Como cada campo aparece na mensagem de erro ("Senha: use pelo menos 8 caracteres").
+_ROTULOS = Rotulos(
+    {
+        "name": "Nome",
+        "email": "E-mail",
+        "password": "Senha",
+        "old_password": "Senha atual",
+        "new_password": "Nova senha",
+        "code": "Código",
+        "refresh": "Sessão",
+        "records": "Registros",
+    }
+)
 
 
 class APIError(Exception):
@@ -53,7 +58,7 @@ def _mensagem_de_erro(payload) -> tuple[str, dict]:
     O servidor responde com {"detail": "..."} ou com a lista de problemas de
     cada campo ({"password": ["..."], ...})."""
     if not isinstance(payload, dict):
-        return "Não foi possível concluir. Tente novamente.", {}
+        return t("Não foi possível concluir. Tente novamente."), {}
     detail = payload.get("detail")
     if isinstance(detail, str) and detail.strip():
         return detail.strip(), {}
@@ -69,7 +74,7 @@ def _mensagem_de_erro(payload) -> tuple[str, dict]:
             continue
         campos[str(chave)] = textos[0]
     if not campos:
-        return "Não foi possível concluir. Tente novamente.", {}
+        return t("Não foi possível concluir. Tente novamente."), {}
     partes = [
         texto if chave in ("non_field_errors", "detail") else f"{_ROTULOS.get(chave, chave)}: {texto}"
         for chave, texto in campos.items()
@@ -87,16 +92,18 @@ def _mensagem_de_limite(resp) -> str:
         espera = 0
     if espera >= 120:
         minutos = max(1, round(espera / 60))
-        return (
-            f"Muitas tentativas. Aguarde cerca de {minutos} "
-            f"{'minuto' if minutos == 1 else 'minutos'} e tente novamente."
+        return t(
+            "Muitas tentativas. Aguarde cerca de {minutos} {a0} e tente novamente.",
+            minutos=minutos,
+            a0=t("minuto") if minutos == 1 else t("minutos"),
         )
     if espera >= 5:
-        return (
-            f"Muitas tentativas. Aguarde cerca de {espera} "
-            f"{'segundo' if espera == 1 else 'segundos'} e tente novamente."
+        return t(
+            "Muitas tentativas. Aguarde cerca de {espera} {a0} e tente novamente.",
+            espera=espera,
+            a0=t("segundo") if espera == 1 else t("segundos"),
         )
-    return "Muitas tentativas. Aguarde alguns minutos e tente novamente."
+    return t("Muitas tentativas. Aguarde alguns minutos e tente novamente.")
 
 
 class APIClient:
@@ -152,7 +159,7 @@ class APIClient:
                 resp = self._session.post(
                     f"{self.base_url}/auth/refresh/",
                     json={"refresh": self._refresh_token},
-                    headers={"Authorization": ""},
+                    headers={"Authorization": "", "Accept-Language": idioma_ativo()},
                     timeout=10,
                 )
             except requests.RequestException:
@@ -184,6 +191,8 @@ class APIClient:
     def _request(self, method: str, endpoint: str, public: bool = False, **kwargs) -> dict:
         url = f"{self.base_url}{endpoint}"
         cabecalhos = dict(kwargs.pop("headers", {}) or {})
+        # O idioma do app: as mensagens de erro do servidor vêm nele.
+        cabecalhos.setdefault("Accept-Language", idioma_ativo())
         if public:
             cabecalhos["Authorization"] = ""
         try:
@@ -197,8 +206,10 @@ class APIClient:
                 resultado = self.refresh_access_token(usado)
                 if resultado == SEM_REDE:
                     raise APIError(
-                        "Sem contato com o servidor. Verifique sua conexão; "
-                        "seus dados continuam salvos neste aparelho.",
+                        t(
+                            "Sem contato com o servidor. Verifique sua conexão; seus dados continuam salvos neste "
+                            "aparelho.",
+                        ),
                         is_network=True,
                     )
                 if resultado == RENOVOU:
@@ -226,13 +237,18 @@ class APIClient:
             raise
         except requests.exceptions.ConnectionError as exc:
             raise APIError(
-                "Sem contato com o servidor. Verifique sua conexão; seus dados continuam salvos neste aparelho.",
+                t("Sem contato com o servidor. Verifique sua conexão; seus dados continuam salvos neste aparelho."),
                 is_network=True,
             ) from exc
         except requests.exceptions.Timeout as exc:
-            raise APIError("O servidor demorou para responder. Tente novamente em instantes.", is_network=True) from exc
+            raise APIError(
+                t(
+                    "O servidor demorou para responder. Tente novamente em instantes.",
+                ),
+                is_network=True,
+            ) from exc
         except Exception as e:
-            raise APIError(f"Erro inesperado: {str(e)}") from e
+            raise APIError(t("Erro inesperado: {a0}", a0=str(e))) from e
 
     # ----------------------------------------------------------
     # Conta

@@ -11,14 +11,18 @@
 # informado é None.
 # ============================================================
 
+from services.i18n import Rotulos, t
+
 # Gerações de ANCESTRAIS mostradas, como a planilha: pais, avós, bisavós e
 # tataravós. Somando a própria ave, o pedigree tem GERACOES + 1 linhas.
 GERACOES = 4
 
-ROTULO_ESTADO = {
-    "nao_encontrado": "Não encontrada no plantel",
-    "ciclo": "Parentesco em ciclo",
-}
+ROTULO_ESTADO = Rotulos(
+    {
+        "nao_encontrado": "Não encontrada no plantel",
+        "ciclo": "Parentesco em ciclo",
+    }
+)
 
 
 def _subarvore(ave_id, obter_ave, geracoes, caminho, nivel):
@@ -146,10 +150,10 @@ def posicoes_arvore(raiz, largura_no=120, altura_no=52, espaco_x=30, espaco_y=10
 def descricao(no) -> str:
     """Texto curto de uma célula vazia da tabela."""
     if no is None:
-        return "Não informado"
+        return t("Não informado")
     return ROTULO_ESTADO.get(no.get("estado"), "")
 
 
 def titulos_geracoes(quantidade) -> list:
-    nomes = ["Ave", "Pais", "Avós", "Bisavós", "Tataravós"]
-    return nomes[:quantidade] + [f"{n + 1}ª geração" for n in range(len(nomes), quantidade)]
+    nomes = [t("Ave"), t("Pais"), t("Avós"), t("Bisavós"), t("Tataravós")]
+    return nomes[:quantidade] + [t("{a0}ª geração", a0=n + 1) for n in range(len(nomes), quantidade)]

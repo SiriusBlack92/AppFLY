@@ -3,6 +3,7 @@
 import components.flet_compat  # noqa: F401 — instala os aliases no import
 from components.loading import snack_error
 from services import diagnostico, session_scope, ui
+from services.i18n import t
 
 from fluxo.nomes import NOMES
 
@@ -34,7 +35,13 @@ def montar(ctx):
             # avisado e o Diagnóstico guarda onde foi.
             with diagnostico.no_contexto(marcado):
                 diagnostico.erro(err, f"abrir {nome}")
-            snack_error(ctx.page, f"Não foi possível abrir {nome}. O erro ficou registrado em Conta → Diagnóstico.")
+            snack_error(
+                ctx.page,
+                t(
+                    "Não foi possível abrir {nome}. O erro ficou registrado em Conta → Diagnóstico.",
+                    nome=nome,
+                ),
+            )
             return False
         ctx._set(tela, nome)
         return True

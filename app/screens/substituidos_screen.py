@@ -11,6 +11,7 @@ import flet as ft
 from components.form import aviso, cartao, rodar_acao, tela_fluxo, titulo_cartao
 from config import COLOR_ERROR, COLOR_TEXT, COLOR_TEXT_LIGHT, COLOR_VIOLET
 from services import domain
+from services.i18n import Rotulos, t
 
 _CAMPOS = {
     "bird": ("cor", "data_nascimento", "origem", "observacoes"),
@@ -30,7 +31,7 @@ def _quando(iso: str) -> str:
 def _titulo(item: dict, obter_ave) -> str:
     registro = item.get("registro") or {}
     entidade = item.get("entity")
-    prefixo = domain.ROTULO_ENTIDADE.get(entidade, "Registro")
+    prefixo = domain.ROTULO_ENTIDADE.get(entidade, t("Registro"))
     if entidade == "bird":
         detalhe = domain.anilha(registro) if registro.get("anilha") else ""
         if registro.get("nome"):
@@ -39,7 +40,13 @@ def _titulo(item: dict, obter_ave) -> str:
     if entidade == "mating":
         macho = (obter_ave(registro.get("macho_id")) or {}).get("anilha") or "?"
         femea = (obter_ave(registro.get("femea_id")) or {}).get("anilha") or "?"
-        return f"{prefixo} da gaiola {registro.get('gaiola') or '?'} ({macho} × {femea})"
+        return t(
+            "{prefixo} da gaiola {a0} ({macho} × {femea})",
+            prefixo=prefixo,
+            a0=registro.get("gaiola") or "?",
+            macho=macho,
+            femea=femea,
+        )
     return prefixo
 
 
@@ -53,32 +60,35 @@ def _resumo(item: dict) -> str:
     return " · ".join(partes)
 
 
-_ROTULO_CAMPO = {
-    "cor": "Cor",
-    "data_nascimento": "Nascimento",
-    "origem": "Origem",
-    "observacoes": "Anotações",
-    "gaiola": "Gaiola",
-    "data_juntou": "Juntou em",
-    "num_ovos": "Ovos",
-    "nome_criador": "Criador",
-    "nome_canaril": "Canaril",
-    "clube": "Clube",
-    "sigla_anilha": "Sigla da anilha",
-    "numero_criador": "Nº do criador",
-}
+_ROTULO_CAMPO = Rotulos(
+    {
+        "cor": "Cor",
+        "data_nascimento": "Nascimento",
+        "origem": "Origem",
+        "observacoes": "Anotações",
+        "gaiola": "Gaiola",
+        "data_juntou": "Juntou em",
+        "num_ovos": "Ovos",
+        "nome_criador": "Criador",
+        "nome_canaril": "Canaril",
+        "clube": "Clube",
+        "sigla_anilha": "Sigla da anilha",
+        "numero_criador": "Nº do criador",
+    }
+)
 
 
 def SubstituidosScreen(page: ft.Page, itens: list, obter_ave, on_restaurar, on_descartar, on_voltar) -> ft.Container:
     if not itens:
         return tela_fluxo(
             page,
-            "Alterações substituídas",
+            t("Alterações substituídas"),
             "",
             aviso(
-                "Nenhuma alteração substituída. Quando a mesma ave for alterada "
-                "em dois aparelhos, a alteração mais recente prevalece e a "
-                "outra aparece aqui para você decidir.",
+                t(
+                    "Nenhuma alteração substituída. Quando a mesma ave for alterada em dois aparelhos, a alteração "
+                    "mais recente prevalece e a outra aparece aqui para você decidir.",
+                ),
                 icone=ft.Icons.INFO_OUTLINE,
             ),
             on_voltar=on_voltar,
@@ -106,7 +116,16 @@ def SubstituidosScreen(page: ft.Page, itens: list, obter_ave, on_restaurar, on_d
                     [
                         ft.Text(_titulo(item, obter_ave), size=14.5, weight=ft.FontWeight.BOLD, color=COLOR_TEXT),
                         ft.Text(
-                            f"Sua alteração de {quando}" if quando else "Sua alteração", size=12, color=COLOR_TEXT_LIGHT
+                            t(
+                                "Sua alteração de {quando}",
+                                quando=quando,
+                            )
+                            if quando
+                            else t(
+                                "Sua alteração",
+                            ),
+                            size=12,
+                            color=COLOR_TEXT_LIGHT,
                         ),
                         *(
                             [
@@ -124,12 +143,12 @@ def SubstituidosScreen(page: ft.Page, itens: list, obter_ave, on_restaurar, on_d
                         ft.Row(
                             [
                                 ft.TextButton(
-                                    "Restaurar esta versão",
+                                    t("Restaurar esta versão"),
                                     style=ft.ButtonStyle(color=COLOR_VIOLET),
                                     on_click=_fazer(on_restaurar, indice),
                                 ),
                                 ft.TextButton(
-                                    "Abandonar",
+                                    t("Abandonar"),
                                     style=ft.ButtonStyle(color=COLOR_ERROR),
                                     on_click=_fazer(on_descartar, indice),
                                 ),
@@ -146,15 +165,16 @@ def SubstituidosScreen(page: ft.Page, itens: list, obter_ave, on_restaurar, on_d
 
     return tela_fluxo(
         page,
-        "Alterações substituídas",
-        f"{len(itens)} registro(s)",
+        t("Alterações substituídas"),
+        t("{a0} registro(s)", a0=len(itens)),
         aviso(
-            "Em cada item abaixo, a versão que está valendo é a de outro "
-            "aparelho (ou a de antes). Restaurar reaplica a sua versão daqui "
-            "como a mais recente.",
+            t(
+                "Em cada item abaixo, a versão que está valendo é a de outro aparelho (ou a de antes). Restaurar "
+                "reaplica a sua versão daqui como a mais recente.",
+            ),
             icone=ft.Icons.INFO_OUTLINE,
         ),
         ft.Container(height=4),
-        cartao(*titulo_cartao("O que ficou de fora"), *blocos, espacamento=12),
+        cartao(*titulo_cartao(t("O que ficou de fora")), *blocos, espacamento=12),
         on_voltar=on_voltar,
     )

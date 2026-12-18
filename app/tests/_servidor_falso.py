@@ -53,6 +53,7 @@ class ServidorFalso:
         self.codigos = {}  # (e-mail, fim) → código
         self.plantel = {}  # e-mail → {"registros": {(entity, id): registro}, "log": [], "seq": n}
         self.chamadas = []  # (método, caminho, corpo) de cada pedido do app
+        self.idiomas_vistos = []  # o valor de Accept-Language em cada pedido
         self.fora_do_ar = False  # sem sinal / servidor sem responder
         self.indisponivel = False  # responde 500
         self.vida_access = 3600.0
@@ -78,6 +79,7 @@ class ServidorFalso:
         cabecalhos = dict(kwargs.get("headers") or {})
         with self._lock:
             self.chamadas.append((metodo.upper(), caminho, corpo))
+            self.idiomas_vistos.append(cabecalhos.get("Accept-Language"))
         if self.fora_do_ar:
             raise requests.exceptions.ConnectionError("Sem contato com o servidor.")
         with self._lock:
@@ -177,7 +179,7 @@ class ServidorFalso:
             erros["password"] = problema
         with self._lock:
             if not corpo.get("accepted_terms"):
-                erros["accepted_terms"] = "É preciso aceitar a Política de Privacidade."
+                erros["accepted_terms"] = "É preciso aceitar os Termos de Uso e a Política de Privacidade."
             if email in self.contas:
                 erros["email"] = "Já existe uma conta com este e-mail."
             espera = self._limite("cadastro", 20, 3600)

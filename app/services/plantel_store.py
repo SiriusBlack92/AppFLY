@@ -25,6 +25,7 @@ from pathlib import Path
 from services import domain, session_scope
 from services import protected_files as files
 from services.data_paths import DATA_DIR
+from services.i18n import t
 
 FORMATO_INSTANTE = "%Y-%m-%dT%H:%M:%S.%f+00:00"
 ENVIO_LOTE = 200
@@ -46,7 +47,9 @@ def normalizar_instante(texto) -> str:
     try:
         instante = datetime.fromisoformat(str(texto).replace("Z", "+00:00"))
     except (ValueError, TypeError):
-        raise ValueError(f"Instante inválido: {texto!r}") from None  # o texto diz tudo; a causa não ajuda
+        raise ValueError(
+            f"Instante inválido: {texto!r}"  # i18n: não traduzir — mensagem interna, vai para o registro
+        ) from None  # o texto diz tudo; a causa não ajuda
     if instante.tzinfo is None:
         instante = instante.replace(tzinfo=UTC)
     return instante.astimezone(UTC).strftime(FORMATO_INSTANTE)
@@ -73,7 +76,7 @@ def _dividir(chave: str) -> tuple:
 def _arquivo() -> Path:
     owner = session_scope.current_owner()
     if not owner:
-        raise session_scope.SessionChanged("Entre na conta antes de abrir o plantel.")
+        raise session_scope.SessionChanged(t("Entre na conta antes de abrir o plantel."))
     return Path(DATA_DIR) / "plantel" / (hashlib.sha256(owner.encode()).hexdigest() + ".json")
 
 
@@ -101,10 +104,10 @@ class PlantelStore:
         de troca de conta, o objeto antigo nem lê nem grava (o arquivo da
         conta nova jamais recebe dados da anterior)."""
         if self._dados is None:
-            raise RuntimeError("O plantel ainda não foi carregado.")
+            raise RuntimeError(t("O plantel ainda não foi carregado."))
         session_scope.check()
         if session_scope.current_owner() != self._dono:
-            raise session_scope.SessionChanged("A sessão mudou; o plantel da conta anterior foi fechado.")
+            raise session_scope.SessionChanged(t("A sessão mudou; o plantel da conta anterior foi fechado."))
 
     # ----------------------------------------------------------
     # Carga e gravação
@@ -322,7 +325,7 @@ class PlantelStore:
             self._check()
             ave = self.ave(ave_id)
             if ave is None:
-                raise AcaoInvalida("Ave não encontrada.")
+                raise AcaoInvalida(t("Ave não encontrada."))
             ave.update(saida_tipo=saida_tipo, saida_data=saida_data)
             campos = domain.validar_ave(ave, self.ave, self.aves)
             return self._gravar("bird", ave_id, campos)
@@ -332,7 +335,7 @@ class PlantelStore:
             self._check()
             ave = self.ave(ave_id)
             if ave is None:
-                raise AcaoInvalida("Ave não encontrada.")
+                raise AcaoInvalida(t("Ave não encontrada."))
             motivo = domain.pode_excluir_ave(ave, self.aves(), self.acasalamentos())
             if motivo:
                 raise AcaoInvalida(motivo)
@@ -350,7 +353,7 @@ class PlantelStore:
         with session_scope.lock:
             self._check()
             if self.acasalamento(registro_id) is None:
-                raise AcaoInvalida("Acasalamento não encontrado.")
+                raise AcaoInvalida(t("Acasalamento não encontrado."))
             # Os filhos perdem o vínculo com o acasalamento, mas seguem com pai e mãe.
             for ave in self._dados["registros"]["bird"].values():
                 if ave.get("mating_id") == registro_id and not ave.get("deleted"):
@@ -376,7 +379,7 @@ class PlantelStore:
             self._check()
             acasalamento = self.acasalamento(registro_id)
             if acasalamento is None:
-                raise AcaoInvalida("Acasalamento não encontrado.")
+                raise AcaoInvalida(t("Acasalamento não encontrado."))
             validados, anilhas = [], set()
             for numero, item in enumerate(filhotes, start=1):
                 dados = {k: v for k, v in dict(item).items() if k != "id"}
@@ -399,7 +402,7 @@ class PlantelStore:
                 # Nenhum filhote do lote está gravado ainda: a anilha repetida
                 # dentro do próprio lote precisa ser conferida aqui.
                 if chave in anilhas:
-                    raise domain.ValidationError({f"anilha_{numero}": "Anilha repetida neste lote"})
+                    raise domain.ValidationError({f"anilha_{numero}": t("Anilha repetida neste lote")})
                 anilhas.add(chave)
                 validados.append(campos)
             criadas = [self._gravar("bird", novo_id(), campos, salvar=False) for campos in validados]
@@ -571,7 +574,7 @@ class PlantelStore:
         with session_scope.lock:
             self._check()
             if chave not in self._dados["bloqueados"]:
-                raise AcaoInvalida("Registro não está entre os recusados.")
+                raise AcaoInvalida(t("Registro não está entre os recusados."))
             entity, registro_id = _dividir(chave)
             self._apagar(entity, registro_id)
             self._salvar()

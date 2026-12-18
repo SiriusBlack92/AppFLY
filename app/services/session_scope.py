@@ -6,6 +6,8 @@ import threading
 from contextlib import contextmanager
 from functools import wraps
 
+from services.i18n import t
+
 lock = threading.RLock()
 _active = (None, 0)
 _task = contextvars.ContextVar("appfly_session", default=None)
@@ -17,7 +19,7 @@ class SessionChanged(RuntimeError):
 
 def owner_id(identity):
     if not identity:
-        raise ValueError("Identificador da conta ausente")
+        raise ValueError(t("Identificador da conta ausente"))
     return "user:" + hashlib.sha256(str(identity).strip().lower().encode()).hexdigest()
 
 
@@ -49,7 +51,7 @@ def valid(token):
 
 def check():
     if not valid(snapshot()):
-        raise SessionChanged("A sessão mudou; a tarefa anterior foi cancelada.")
+        raise SessionChanged(t("A sessão mudou; a tarefa anterior foi cancelada."))
 
 
 @contextmanager

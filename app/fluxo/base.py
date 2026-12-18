@@ -8,7 +8,7 @@ from config import (
     COLOR_BG,
     COLOR_PRIMARY,
 )
-from services import diagnostico, session_scope, ui
+from services import diagnostico, i18n, session_scope, ui
 from services.storage import SessionStorage
 
 
@@ -30,10 +30,11 @@ def montar(ctx):
         font_family="Roboto",
     )
 
-    # Componentes nativos (calendário, seleção de texto) em português.
+    # Componentes nativos (calendário, seleção de texto) no idioma do app.
+    idioma, pais = i18n.locale_de(i18n.idioma_ativo())
     ctx.page.locale_configuration = ft.LocaleConfiguration(
-        supported_locales=[ft.Locale("pt", "BR"), ft.Locale("en", "US")],
-        current_locale=ft.Locale("pt", "BR"),
+        supported_locales=[ft.Locale(*i18n.locale_de(dados[0])) for dados in i18n.IDIOMAS],
+        current_locale=ft.Locale(idioma, pais),
     )
 
     ctx.page.window.width = 390
@@ -102,7 +103,7 @@ def montar(ctx):
     _DA_PILHA = object()
 
     @ui.on_page(ctx.page)
-    def _set(content, nome: str = None, voltar=_DA_PILHA):
+    def _set(content, nome: str = None, voltar=_DA_PILHA, refazer=None):
         session_scope.check()
         old = getattr(ctx.page, "_appfly_screen_cleanup", None)
         if old:
@@ -126,6 +127,9 @@ def montar(ctx):
         if voltar is _DA_PILHA:
             voltar = ctx._para_onde_voltar(ctx.nav_stack[-1][0] if ctx.nav_stack else None)
         ctx.estado["voltar"] = voltar
+        # Como montar esta tela de novo quando ela não vem da pilha (entrada, bloqueio por
+        # digital): é o que a troca de idioma chama para a tela aberta mudar de língua.
+        ctx.estado["refazer_tela"] = refazer
 
     # Diálogo de confirmação do app inteiro: components/form.confirmar_acao
     # (o main só repassa; a mesma função serve ao formulário de ave).

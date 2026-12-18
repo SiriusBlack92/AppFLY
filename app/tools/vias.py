@@ -27,6 +27,7 @@ AREAS = [
     ("G", "Consulta e genealogia", "Pedigree em tabela, árvore genealógica e PDF."),
     ("R", "Reprodução", "Acasalamentos, linha do tempo, filhotes e ficha para impressão."),
     ("X", "Entrega e operação", "Build, servidor, arranque e o que acontece quando algo dá errado."),
+    ("I", "Idioma", "Escolher o idioma pelas bandeiras e ver o app inteiro traduzido."),
 ]
 
 
@@ -125,7 +126,7 @@ _LISTA = [
         [
             "Toca em Criar conta",
             "Preenche nome, e-mail, senha e confirmação",
-            "Marca a Política de Privacidade",
+            "Marca o aceite dos Termos de Uso e da Política de Privacidade",
             "Toca em Criar conta",
             "App pede /auth/register/",
             "Servidor devolve tokens",
@@ -151,7 +152,7 @@ _LISTA = [
         [
             "Senhas diferentes → campo de confirmação",
             "Senha curta → campo Senha",
-            "Sem aceitar a Política → aviso",
+            "Sem aceitar os Termos e a Política → aviso",
             "Senha comum → servidor recusa → campo Senha",
         ],
     ),
@@ -340,9 +341,14 @@ _LISTA = [
     ),
     Via(
         "E25",
-        "Abrir a Política de Privacidade",
-        "O link abre a política (na entrada e em Conta) no navegador.",
-        ["Toca em Política de Privacidade", "Navegador abre o endereço da política"],
+        "Abrir os Termos de Uso, a Política de Privacidade e a Política de Cookies",
+        "Os links abrem os três documentos (na entrada, no cadastro e em Conta) no navegador, no idioma do app.",
+        [
+            "Toca em Termos de Uso e em Política de Privacidade, na entrada",
+            "No cadastro, o aceite traz os dois documentos",
+            "Navegador abre cada endereço com o idioma do app",
+            "Pelo menu Conta: os três documentos",
+        ],
     ),
     Via(
         "E26",
@@ -880,6 +886,48 @@ _LISTA = [
             "Tela que não abre: fica a anterior e o erro fica registrado",
             "Diagnóstico lista o erro (na entrada ou em Conta), copia e compartilha o relatório",
             "Erro de uma execução anterior continua lá depois de reiniciar",
+        ],
+    ),
+    # ------------------------------------------------------------
+    # I — Idioma
+    # ------------------------------------------------------------
+    Via(
+        "I01",
+        "Escolher o idioma na tela de entrada",
+        "A bandeira do idioma em uso abre a lista de idiomas; escolher um remonta a entrada no idioma novo, "
+        "que fica guardado para as próximas vezes.",
+        [
+            "Toca na bandeira do idioma em uso",
+            "Lista de idiomas é aberta",
+            "Escolhe um idioma",
+            "A tela de entrada é remontada no idioma novo",
+            "O cadastro também vem no idioma novo, com os documentos do site",
+            "Fecha e abre o app: continua no idioma escolhido",
+            "Volta ao português pelo mesmo caminho",
+        ],
+    ),
+    Via(
+        "I02",
+        "Escolher o idioma no menu Conta",
+        "As bandeiras no menu Conta trocam o idioma na hora: a tela aberta é remontada e o servidor passa a "
+        "receber o idioma do app.",
+        [
+            "Abre o menu Conta",
+            "Toca numa bandeira",
+            "O menu fecha e a tela aberta é remontada no idioma novo",
+            "Os pedidos ao servidor vão com o idioma do app",
+            "Volta ao português pelo mesmo caminho",
+        ],
+    ),
+    Via(
+        "I03",
+        "Textos do app nos cinco idiomas",
+        "Toda frase que o app mostra tem tradução em inglês, espanhol, francês, italiano e alemão, com os "
+        "mesmos campos.",
+        [
+            "Frases do app são recolhidas do código",
+            "Cada idioma tem todas as frases",
+            "Os campos de cada frase coincidem",
         ],
     ),
 ]

@@ -11,41 +11,44 @@ import flet as ft
 from components.form import aviso, cartao, rodar_acao, tela_fluxo, titulo_cartao
 from config import COLOR_ERROR, COLOR_TEXT, COLOR_TEXT_LIGHT
 from services import domain
+from services.i18n import Rotulos, t
 
-_MOTIVOS = {
-    "invalid_entity": "tipo de registro desconhecido por esta versão do servidor",
-    "invalid_id": "identificador do registro inválido",
-    "invalid_updated_at": "data da alteração ilegível",
-    "invalid_field": "algum campo tem valor não aceito",
-    "record_too_large": "registro acima do tamanho permitido",
-    "clock_ahead": "data da alteração adiantada demais",
-    "invalid_record": "registro malformado",
-}
+_MOTIVOS = Rotulos(
+    {
+        "invalid_entity": "tipo de registro desconhecido por esta versão do servidor",
+        "invalid_id": "identificador do registro inválido",
+        "invalid_updated_at": "data da alteração ilegível",
+        "invalid_field": "algum campo tem valor não aceito",
+        "record_too_large": "registro acima do tamanho permitido",
+        "clock_ahead": "data da alteração adiantada demais",
+        "invalid_record": "registro malformado",
+    }
+)
 _ROTULO_ENTIDADE = domain.ROTULO_ENTIDADE
 
 
 def _titulo(item: dict) -> str:
     entidade = item.get("entity")
     if entidade == "bird":
-        return f"Ave {domain.anilha(item)}".strip()
+        return t("Ave {a0}", a0=domain.anilha(item)).strip()
     if entidade == "mating":
-        return f"Acasalamento da gaiola {item.get('gaiola') or '?'}"
-    return domain.ROTULO_ENTIDADE.get(entidade, "Registro")
+        return t("Acasalamento da gaiola {a0}", a0=item.get("gaiola") or "?")
+    return domain.ROTULO_ENTIDADE.get(entidade, t("Registro"))
 
 
 def RecusadosScreen(page: ft.Page, itens: list, on_descartar, on_voltar) -> ft.Container:
     if not itens:
         return tela_fluxo(
             page,
-            "Registros não aceitos",
+            t("Registros não aceitos"),
             "",
-            aviso("Nenhum registro recusado pelo servidor.", icone=ft.Icons.INFO_OUTLINE),
+            aviso(t("Nenhum registro recusado pelo servidor."), icone=ft.Icons.INFO_OUTLINE),
             on_voltar=on_voltar,
         )
 
     blocos = []
     for item in itens:
-        motivo = _MOTIVOS.get(item.get("motivo"), "motivo não informado")
+        motivo = _MOTIVOS.get(item.get("motivo"), t("motivo não informado"))
 
         def _apagar(chave):
             def _run(e=None):
@@ -62,10 +65,10 @@ def RecusadosScreen(page: ft.Page, itens: list, on_descartar, on_voltar) -> ft.C
                 content=ft.Column(
                     [
                         ft.Text(_titulo(item), size=14.5, weight=ft.FontWeight.BOLD, color=COLOR_TEXT),
-                        ft.Text(f"Motivo: {motivo}.", size=12.5, color=COLOR_TEXT_LIGHT),
-                        ft.Text("Abra o cadastro e salve de novo para reenviar.", size=12, color=COLOR_TEXT_LIGHT),
+                        ft.Text(t("Motivo: {motivo}.", motivo=motivo), size=12.5, color=COLOR_TEXT_LIGHT),
+                        ft.Text(t("Abra o cadastro e salve de novo para reenviar."), size=12, color=COLOR_TEXT_LIGHT),
                         ft.TextButton(
-                            "Apagar deste aparelho",
+                            t("Apagar deste aparelho"),
                             style=ft.ButtonStyle(color=COLOR_ERROR),
                             on_click=_apagar(item.get("chave")),
                         ),
@@ -78,13 +81,16 @@ def RecusadosScreen(page: ft.Page, itens: list, on_descartar, on_voltar) -> ft.C
 
     return tela_fluxo(
         page,
-        "Registros não aceitos",
-        f"{len(itens)} registro(s)",
+        t("Registros não aceitos"),
+        t("{a0} registro(s)", a0=len(itens)),
         aviso(
-            "Eles continuam salvos neste aparelho, mas não foram para o servidor e não aparecem nos outros aparelhos.",
+            t(
+                "Eles continuam salvos neste aparelho, mas não foram para o servidor e não aparecem nos outros "
+                "aparelhos.",
+            ),
             icone=ft.Icons.SYNC_PROBLEM,
         ),
         ft.Container(height=4),
-        cartao(*titulo_cartao("Pendentes de decisão"), *blocos, espacamento=12),
+        cartao(*titulo_cartao(t("Pendentes de decisão")), *blocos, espacamento=12),
         on_voltar=on_voltar,
     )

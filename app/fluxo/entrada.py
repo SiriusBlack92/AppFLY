@@ -3,14 +3,13 @@
 import components.flet_compat  # noqa: F401 — instala os aliases no import
 from components import shell
 from components.diagnostics_dialog import open_diagnostico
-from config import (
-    PRIVACY_URL,
-)
+from config import PRIVACY_URL, TERMOS_URL
 from screens.login_screen import LoginScreen
 from screens.recover_screen import RecoverScreen
 from screens.register_screen import RegisterScreen
-from services import session_scope, ui
+from services import i18n, session_scope, ui
 from services.api_client import APIError, api
+from services.i18n import t
 
 from fluxo.nomes import NOME_ENTRADA
 
@@ -36,11 +35,13 @@ def montar(ctx):
                 on_register=show_register,
                 on_recover=show_recover,
                 on_privacidade=handle_privacidade,
+                on_termos=handle_termos,
                 mensagem=mensagem,
                 email_inicial=ctx.storage.load_remembered_email(),
                 on_diagnostico=ctx.abrir_diagnostico,
             ),
             NOME_ENTRADA,
+            refazer=lambda: show_login(),
         )
 
     @ui.on_page(ctx.page)
@@ -52,10 +53,12 @@ def montar(ctx):
                 on_register=handle_register,
                 on_voltar=ctx.show_login,
                 on_privacidade=handle_privacidade,
+                on_termos=handle_termos,
                 email_inicial=ctx.storage.load_remembered_email(),
             ),
-            "Criar conta",
+            t("Criar conta"),
             voltar=ctx.show_login,
+            refazer=show_register,
         )
 
     @ui.on_page(ctx.page)
@@ -69,12 +72,17 @@ def montar(ctx):
                 on_voltar=ctx.show_login,
                 email_inicial=ctx.storage.load_remembered_email(),
             ),
-            "Recuperar senha",
+            t("Recuperar senha"),
             voltar=ctx.show_login,
+            refazer=show_recover,
         )
 
+    # Os documentos do site, no idioma do app.
     def handle_privacidade():
-        shell.abrir_url(ctx.page, PRIVACY_URL)
+        shell.abrir_url(ctx.page, i18n.pagina_no_idioma(PRIVACY_URL))
+
+    def handle_termos():
+        shell.abrir_url(ctx.page, i18n.pagina_no_idioma(TERMOS_URL))
 
     # ----------------------------------------------------------
     # Entrada, cadastro e recuperação (rodam na thread de rede)
@@ -82,7 +90,7 @@ def montar(ctx):
     def _concluir_entrada(dados: dict, verificar_email: bool = False):
         user = dict(dados.get("user") or {})
         if not user.get("email"):
-            raise APIError("O servidor não devolveu os dados da conta. Tente novamente.")
+            raise APIError(t("O servidor não devolveu os dados da conta. Tente novamente."))
         ctx.storage.save_remembered_email(str(user["email"]).lower())
         token = session_scope.serialized(lambda: ctx._abrir_conta(user, dados.get("access"), dados.get("refresh")))()
         if verificar_email:

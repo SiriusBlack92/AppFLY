@@ -5,7 +5,7 @@
 #   • on_login(email, senha) — autentica e troca de tela; levanta APIError
 #       se for recusado (e-mail ou senha errada marca o próprio campo);
 #   • on_register() / on_recover() / on_privacidade() — criar conta,
-#       recuperar senha e abrir a Política de Privacidade;
+#       recuperar senha e abrir os Termos de Uso e a Política de Privacidade;
 #   • on_diagnostico() — abre o Diagnóstico, que funciona até sem conta.
 # `mensagem` é um aviso vindo de fora (sessão encerrada, conta excluída) e
 # `email_inicial` pré-preenche o e-mail lembrado neste aparelho.
@@ -15,10 +15,12 @@
 import threading
 
 import flet as ft
+from components import idioma
 from components.loading import snack_error
 from config import APP_NAME, APP_SUBTITLE, APP_VERSION, COLOR_BG, COLOR_SURFACE, COLOR_TEXT, COLOR_VIOLET, COLOR_WHITE
 from services import diagnostico, ui
 from services.api_client import APIError, api
+from services.i18n import t
 
 
 def LoginScreen(
@@ -28,11 +30,12 @@ def LoginScreen(
     on_recover,
     on_privacidade=None,
     mensagem: str = None,
+    on_termos=None,
     email_inicial: str = "",
     on_diagnostico=None,
 ) -> ft.Container:
     email_field = ft.TextField(
-        label="E-mail",
+        label=t("E-mail"),
         prefix_icon=ft.Icons.MAIL_OUTLINED,
         border_radius=12,
         bgcolor=COLOR_BG,
@@ -45,7 +48,7 @@ def LoginScreen(
     )
 
     password_field = ft.TextField(
-        label="Senha",
+        label=t("Senha"),
         password=True,
         can_reveal_password=True,
         prefix_icon=ft.Icons.LOCK_OUTLINE,
@@ -64,26 +67,26 @@ def LoginScreen(
         stroke_width=3,
     )
 
-    card_titulo = ft.Text("Acesse com suas credenciais", size=15, weight=ft.FontWeight.BOLD, color=COLOR_TEXT)
+    card_titulo = ft.Text(t("Acesse com suas credenciais"), size=15, weight=ft.FontWeight.BOLD, color=COLOR_TEXT)
 
-    btn_text = ft.Text("Entrar", color=COLOR_WHITE, size=15, weight=ft.FontWeight.BOLD)
+    btn_text = ft.Text(t("Entrar"), color=COLOR_WHITE, size=15, weight=ft.FontWeight.BOLD)
 
     def do_login(e=None):
         email = (email_field.value or "").strip()
         senha = password_field.value or ""
-        email_field.error = None if email else "Informe seu e-mail"
-        password_field.error = None if senha else "Informe sua senha"
+        email_field.error = None if email else t("Informe seu e-mail")
+        password_field.error = None if senha else t("Informe sua senha")
         if not email or not senha:
             page.update()
             return
         loading_ring.visible = True
-        btn_text.value = "Entrando..."
+        btn_text.value = t("Entrando...")
         login_btn.opacity = 0.7
         page.update()
 
         def _fim(erro=None):
             loading_ring.visible = False
-            btn_text.value = "Entrar"
+            btn_text.value = t("Entrar")
             login_btn.opacity = 1.0
             page.update()
             if erro:
@@ -106,7 +109,7 @@ def LoginScreen(
                 except Exception as err:
                     diagnostico.erro(err, "entrar")
                     print(f"[LOGIN] {type(err).__name__}: {err}", flush=True)
-                    erro = "Não foi possível entrar. Tente novamente."
+                    erro = t("Não foi possível entrar. Tente novamente.")
             if erro or password_field.error:
                 # Em sucesso o main já trocou de tela; só há o que desfazer em erro.
                 ui.post(page, _fim, erro)
@@ -156,11 +159,12 @@ def LoginScreen(
                         ft.Icon(ft.Icons.WIFI_OFF, size=18, color="#B91C1C"),
                         ft.Column(
                             [
-                                ft.Text("Sem internet", size=13, weight=ft.FontWeight.W_700, color="#7F1D1D"),
+                                ft.Text(t("Sem internet"), size=13, weight=ft.FontWeight.W_700, color="#7F1D1D"),
                                 ft.Text(
-                                    "Entrar numa conta exige conexão. Se você já usa "
-                                    "este aparelho, feche e abra o app de novo: sua "
-                                    "sessão continua valendo.",
+                                    t(
+                                        "Entrar numa conta exige conexão. Se você já usa este aparelho, feche e abra o "
+                                        "app de novo: sua sessão continua valendo.",
+                                    ),
                                     size=11.5,
                                     color="#991B1B",
                                 ),
@@ -203,28 +207,34 @@ def LoginScreen(
         if on_privacidade:
             on_privacidade()
 
+    def _termos():
+        if on_termos:
+            on_termos()
+
     def _estilo_link():
         return ft.ButtonStyle(color=COLOR_VIOLET)
 
     links = ft.Row(
         controls=[
-            ft.TextButton("Criar conta", style=_estilo_link(), on_click=lambda e: on_register()),
+            ft.TextButton(t("Criar conta"), style=_estilo_link(), on_click=lambda e: on_register()),
             ft.Container(width=8),
-            ft.TextButton("Esqueci a senha", style=_estilo_link(), on_click=lambda e: on_recover()),
+            ft.TextButton(t("Esqueci a senha"), style=_estilo_link(), on_click=lambda e: on_recover()),
         ],
         alignment=ft.MainAxisAlignment.CENTER,
         spacing=4,
     )
 
-    # Links do rodapé: Política de Privacidade e, quando o app oferece, o
+    # Links do rodapé: Termos de Uso, Política de Privacidade e, quando o app oferece, o
     # Diagnóstico (um erro antes de entrar também precisa poder ser visto).
     rodape_links = []
+    if on_termos:
+        rodape_links.append(ft.TextButton(t("Termos de Uso"), style=_estilo_link(), on_click=lambda e: _termos()))
     if on_privacidade:
         rodape_links.append(
-            ft.TextButton("Política de Privacidade", style=_estilo_link(), on_click=lambda e: _privacidade())
+            ft.TextButton(t("Política de Privacidade"), style=_estilo_link(), on_click=lambda e: _privacidade())
         )
     if on_diagnostico:
-        rodape_links.append(ft.TextButton("Diagnóstico", style=_estilo_link(), on_click=lambda e: on_diagnostico()))
+        rodape_links.append(ft.TextButton(t("Diagnóstico"), style=_estilo_link(), on_click=lambda e: on_diagnostico()))
     rodape = [ft.Row(rodape_links, alignment=ft.MainAxisAlignment.CENTER, spacing=4, wrap=True)] if rodape_links else []
 
     login_view = ft.Container(
@@ -242,6 +252,12 @@ def LoginScreen(
                         colors=["#337C3AED", "#007C3AED"],
                     ),
                 ),
+                # A bandeira do idioma em uso: um toque troca o idioma do app inteiro.
+                ft.Container(
+                    right=16,
+                    top=12,
+                    content=idioma.botao_idioma(page),
+                ),
                 ft.Container(
                     expand=True,
                     padding=ft.padding.symmetric(vertical=36),
@@ -249,15 +265,16 @@ def LoginScreen(
                         scroll=ft.ScrollMode.AUTO,
                         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                         controls=[
-                            # Logo do app (também é o ícone do launcher)
+                            # Símbolo da marca (o emblema da NinhoTech sem o nome; o
+                            # ícone do launcher, assets/icon.png, é a mesma arte)
                             ft.Container(
                                 width=112,
                                 height=112,
                                 border_radius=ft.border_radius.all(26),
                                 clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
-                                shadow=ft.BoxShadow(blur_radius=24, color="#667C3AED"),
+                                shadow=ft.BoxShadow(blur_radius=24, color="#66000000"),
                                 content=ft.Image(
-                                    src="icon.png",
+                                    src="simbolo.webp",
                                     fit=ft.BoxFit.COVER,
                                     width=112,
                                     height=112,
@@ -271,7 +288,7 @@ def LoginScreen(
                                 color=COLOR_WHITE,
                             ),
                             ft.Text(
-                                APP_SUBTITLE,
+                                t(APP_SUBTITLE),
                                 size=13,
                                 color="#9CA3AF",
                                 text_align=ft.TextAlign.CENTER,
@@ -300,14 +317,14 @@ def LoginScreen(
                             ),
                             ft.Container(height=20),
                             ft.Text(
-                                "Seu plantel sempre com você",
+                                t("Seu plantel sempre com você"),
                                 size=11,
                                 color="#9CA3AF",
                                 text_align=ft.TextAlign.CENTER,
                             ),
                             *rodape,
                             ft.Text(
-                                f"Versão {APP_VERSION}",
+                                t("Versão {APP_VERSION}", APP_VERSION=APP_VERSION),
                                 size=10,
                                 color="#6B7280",
                                 text_align=ft.TextAlign.CENTER,

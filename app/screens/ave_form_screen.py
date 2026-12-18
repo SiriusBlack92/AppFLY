@@ -25,14 +25,20 @@ from components.loading import snack_success
 from components.pickers import CampoAve, CampoData, Escolha
 from config import COLOR_ERROR, COLOR_TEXT_LIGHT, COLOR_VIOLET, ENTRADA_ROTULOS, SAIDA_ROTULOS, SEXO_ROTULOS
 from services import domain
+from services.i18n import t
 
-OPCOES_SEXO = [("", SEXO_ROTULOS[""]), ("M", SEXO_ROTULOS["M"]), ("F", SEXO_ROTULOS["F"])]
-OPCOES_ENTRADA = [("", "Não informada")] + [
-    (chave, ENTRADA_ROTULOS[chave]) for chave in ("COMPRA", "NASCIMENTO", "DOACAO", "TROCA")
-]
-OPCOES_SAIDA = [("", "Ainda no plantel")] + [
-    (chave, SAIDA_ROTULOS[chave]) for chave in ("VENDA", "OBITO", "DOACAO", "TROCA")
-]
+
+# As opções dos seletores são montadas a cada cadastro aberto: o nome está no idioma em vigor.
+def _opcoes_sexo() -> list:
+    return [("", SEXO_ROTULOS[""]), ("M", SEXO_ROTULOS["M"]), ("F", SEXO_ROTULOS["F"])]
+
+
+def _opcoes_entrada() -> list:
+    return [("", t("Não informada"))] + [(chave, ENTRADA_ROTULOS[chave]) for chave in domain.ENTRADA_TIPOS[1:]]
+
+
+def _opcoes_saida() -> list:
+    return [("", t("Ainda no plantel"))] + [(chave, SAIDA_ROTULOS[chave]) for chave in domain.SAIDA_TIPOS[1:]]
 
 
 def AveFormScreen(page: ft.Page, ave, store, ano: int, on_salvar, on_excluir, on_excluida, on_voltar) -> ft.Container:
@@ -44,61 +50,74 @@ def AveFormScreen(page: ft.Page, ave, store, ano: int, on_salvar, on_excluir, on
         except Exception as err:
             leitura_falhou(err, "sugerir a anilha da ave nova")
             inicial["anilha"] = ""
-        titulo, subtitulo = "Nova ave", ""
+        titulo, subtitulo = t("Nova ave"), ""
     else:
         inicial = dict(ave)
-        titulo, subtitulo = "Editar ave", domain.anilha(ave)
+        titulo, subtitulo = t("Editar ave"), domain.anilha(ave)
 
     # ---- identificação
     f_anilha = campo(
-        "Anilha",
+        t("Anilha"),
         icone=ft.Icons.TAG,
         inicial=inicial.get("anilha") or "",
         autocorrect=False,
         capitalization=ft.TextCapitalization.CHARACTERS,
-        dica="Sem espaços e em letra maiúscula",
+        dica=t("Sem espaços e em letra maiúscula"),
     )
     f_ano = campo(
-        "Ano",
+        t("Ano"),
         icone=ft.Icons.CALENDAR_MONTH,
         inicial=str(inicial.get("ano") or ano),
         keyboard_type=ft.KeyboardType.NUMBER,
         autocorrect=False,
     )
     f_nome = campo(
-        "Nome",
+        t("Nome"),
         icone=ft.Icons.PETS_OUTLINED,
         inicial=inicial.get("nome") or "",
         capitalization=ft.TextCapitalization.WORDS,
-        dica="Opcional",
+        dica=t("Opcional"),
     )
-    f_sexo = Escolha("Sexo", OPCOES_SEXO, inicial.get("sexo") or "")
-    f_cor = campo("Cor", icone=ft.Icons.PALETTE_OUTLINED, inicial=inicial.get("cor") or "")
-    f_nasc = CampoData(page, "Data de nascimento", inicial.get("data_nascimento") or "", titulo="Quando a ave nasceu?")
+    f_sexo = Escolha(t("Sexo"), _opcoes_sexo(), inicial.get("sexo") or "")
+    f_cor = campo(t("Cor"), icone=ft.Icons.PALETTE_OUTLINED, inicial=inicial.get("cor") or "")
+    f_nasc = CampoData(
+        page,
+        t(
+            "Data de nascimento",
+        ),
+        inicial.get("data_nascimento") or "",
+        titulo=t(
+            "Quando a ave nasceu?",
+        ),
+    )
 
     # ---- filiação
-    c_pai = CampoAve(page, "Pai", store.aves, inicial.get("pai_id") or "", sexo="M", dica="Só aparecem aves macho")
-    c_mae = CampoAve(page, "Mãe", store.aves, inicial.get("mae_id") or "", sexo="F", dica="Só aparecem aves fêmea")
+    c_pai = CampoAve(
+        page, t("Pai"), store.aves, inicial.get("pai_id") or "", sexo="M", dica=t("Só aparecem aves macho")
+    )
+    c_mae = CampoAve(
+        page, t("Mãe"), store.aves, inicial.get("mae_id") or "", sexo="F", dica=t("Só aparecem aves fêmea")
+    )
 
     # ---- entrada e saída
-    f_ent_tipo = Escolha("Entrada no plantel", OPCOES_ENTRADA, inicial.get("entrada_tipo") or "")
+    f_ent_tipo = Escolha(t("Entrada no plantel"), _opcoes_entrada(), inicial.get("entrada_tipo") or "")
     f_ent_data = CampoData(
-        page, "Data da entrada", inicial.get("entrada_data") or "", titulo="Quando a ave entrou no plantel?"
+        page, t("Data da entrada"), inicial.get("entrada_data") or "", titulo=t("Quando a ave entrou no plantel?")
     )
     f_origem = campo(
-        "Origem",
+        t("Origem"),
         icone=ft.Icons.HOME_OUTLINED,
         inicial=inicial.get("origem") or "",
-        dica="De quem veio ou em que canaril nasceu",
+        dica=t("De quem veio ou em que canaril nasceu"),
     )
-    f_sai_tipo = Escolha("Saída do plantel", OPCOES_SAIDA, inicial.get("saida_tipo") or "")
+    f_sai_tipo = Escolha(t("Saída do plantel"), _opcoes_saida(), inicial.get("saida_tipo") or "")
     f_sai_data = CampoData(
-        page, "Data da saída", inicial.get("saida_data") or "", titulo="Quando a ave saiu do plantel?"
+        page, t("Data da saída"), inicial.get("saida_data") or "", titulo=t("Quando a ave saiu do plantel?")
     )
 
     # ---- anotações
     f_obs = campo(
-        "Anotações",
+        t("Anotações"),
         icone=ft.Icons.NOTES,
         inicial=inicial.get("observacoes") or "",
         multiline=True,
@@ -145,12 +164,12 @@ def AveFormScreen(page: ft.Page, ave, store, ano: int, on_salvar, on_excluir, on
 
     def _salvar(e=None):
         def _pronto(_):
-            snack_success(page, "Ave cadastrada." if nova else "Alterações salvas.")
+            snack_success(page, t("Ave cadastrada.") if nova else t("Alterações salvas."))
             on_voltar()
 
         rodar_acao(page, botao, lambda: on_salvar(_dados()), campos=campos_por_nome, ao_sucesso=_pronto)
 
-    botao = BotaoPrimario("Salvar ave", _salvar)
+    botao = BotaoPrimario(t("Salvar ave"), _salvar)
 
     # ---- exclusão (só ao editar): ave com filhos ou em acasalamento não sai
     def _excluir(e=None):
@@ -162,22 +181,24 @@ def AveFormScreen(page: ft.Page, ave, store, ano: int, on_salvar, on_excluir, on
             leitura_falhou(err, "conferir a exclusão da ave")
             motivo = ""
         if motivo:
-            confirmar_acao(page, "Não é possível excluir esta ave", motivo, [("Entendi", COLOR_VIOLET, None)])
+            confirmar_acao(page, t("Não é possível excluir esta ave"), motivo, [(t("Entendi"), COLOR_VIOLET, None)])
             return
 
         def _pronto(_):
-            snack_success(page, "Ave excluída.")
+            snack_success(page, t("Ave excluída."))
             on_excluida()
 
         confirmar_acao(
             page,
-            "Excluir esta ave?",
-            "A ave some de todos os seus aparelhos. Se ela foi vendida, doada, trocada "
-            "ou morreu, prefira registrar a saída: o histórico dela fica guardado.",
+            t("Excluir esta ave?"),
+            t(
+                "A ave some de todos os seus aparelhos. Se ela foi vendida, doada, trocada ou morreu, prefira "
+                "registrar a saída: o histórico dela fica guardado.",
+            ),
             [
-                ("Cancelar", COLOR_TEXT_LIGHT, None),
+                (t("Cancelar"), COLOR_TEXT_LIGHT, None),
                 (
-                    "Excluir ave",
+                    t("Excluir ave"),
                     COLOR_ERROR,
                     lambda: rodar_acao(page, None, lambda: on_excluir(ave["id"]), ao_sucesso=_pronto),
                 ),
@@ -185,25 +206,31 @@ def AveFormScreen(page: ft.Page, ave, store, ano: int, on_salvar, on_excluir, on
         )
 
     blocos = [
-        cartao(*titulo_cartao("Identificação"), f_anilha, f_ano, f_nome, f_sexo.controle, f_cor, f_nasc.controle),
-        cartao(*titulo_cartao("Filiação", "Opcional: liga a ave ao pai e à mãe"), c_pai.controle, c_mae.controle),
-        cartao(*titulo_cartao("Entrada no plantel"), f_ent_tipo.controle, f_ent_data.controle, f_origem),
+        cartao(*titulo_cartao(t("Identificação")), f_anilha, f_ano, f_nome, f_sexo.controle, f_cor, f_nasc.controle),
+        cartao(*titulo_cartao(t("Filiação"), t("Opcional: liga a ave ao pai e à mãe")), c_pai.controle, c_mae.controle),
+        cartao(*titulo_cartao(t("Entrada no plantel")), f_ent_tipo.controle, f_ent_data.controle, f_origem),
     ]
     if not nova:
         blocos.append(
             cartao(
-                *titulo_cartao("Saída do plantel", "Ao informar a saída, a ave deixa de contar no plantel"),
+                *titulo_cartao(t("Saída do plantel"), t("Ao informar a saída, a ave deixa de contar no plantel")),
                 f_sai_tipo.controle,
                 f_sai_data.controle,
             )
         )
-    blocos.append(cartao(*titulo_cartao("Anotações"), f_obs))
+    blocos.append(cartao(*titulo_cartao(t("Anotações")), f_obs))
     blocos.append(ft.Container(padding=ft.padding.symmetric(horizontal=10), content=botao.controle))
     if not nova:
         blocos.append(
             ft.Container(
                 padding=ft.padding.only(top=2, bottom=6),
-                content=ft.TextButton("Excluir esta ave", style=ft.ButtonStyle(color=COLOR_ERROR), on_click=_excluir),
+                content=ft.TextButton(
+                    t(
+                        "Excluir esta ave",
+                    ),
+                    style=ft.ButtonStyle(color=COLOR_ERROR),
+                    on_click=_excluir,
+                ),
             )
         )
 

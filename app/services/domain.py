@@ -15,6 +15,9 @@ from datetime import UTC, date, datetime
 
 from config import SAIDA_ROTULOS, SEXO_ROTULOS
 
+from services import i18n
+from services.i18n import Rotulos, t
+
 FORMATO_DATA = "%Y-%m-%d"
 
 SEXOS = ("", "M", "F")
@@ -23,17 +26,19 @@ SAIDA_TIPOS = ("", "VENDA", "OBITO", "DOACAO", "TROCA")
 
 # Como cada entidade do plantel aparece nos títulos das listas do menu
 # Conta (alterações substituídas e registros não aceitos).
-ROTULO_ENTIDADE = {"bird": "Ave", "mating": "Acasalamento", "prefs": "Preferências do criador"}
+ROTULO_ENTIDADE = Rotulos({"bird": "Ave", "mating": "Acasalamento", "prefs": "Preferências do criador"})
 
 # Na ordem da ficha de anotações da planilha.
 DATAS_ACASALAMENTO = ("data_juntou", "data_postura", "data_choca", "data_nascimento", "data_separacao")
-ROTULO_DATA_ACASALAMENTO = {
-    "data_juntou": "Data em que juntou",
-    "data_postura": "Início da postura",
-    "data_choca": "Início da choca",
-    "data_nascimento": "Nascimento",
-    "data_separacao": "Data da separação",
-}
+ROTULO_DATA_ACASALAMENTO = Rotulos(
+    {
+        "data_juntou": "Data em que juntou",
+        "data_postura": "Início da postura",
+        "data_choca": "Início da choca",
+        "data_nascimento": "Nascimento",
+        "data_separacao": "Data da separação",
+    }
+)
 
 # Campos de cada entidade, com o valor padrão ao criar um registro novo.
 CAMPOS_AVE = {
@@ -107,10 +112,10 @@ def _texto(valor, campo, erros, obrigatorio=False) -> str:
     texto = re.sub(r"\s+", " ", str(valor or "")).strip()
     limite = _LIMITES[campo]
     if len(texto) > limite:
-        erros[campo] = f"Use no máximo {limite} caracteres"
+        erros[campo] = t("Use no máximo {limite} caracteres", limite=limite)
         texto = texto[:limite]
     if obrigatorio and not texto:
-        erros[campo] = "Preenchimento obrigatório"
+        erros[campo] = t("Preenchimento obrigatório")
     return texto
 
 
@@ -121,7 +126,7 @@ def _data(valor, campo, erros) -> str:
     try:
         return date.fromisoformat(texto).isoformat()
     except ValueError:
-        erros[campo] = "Data inválida"
+        erros[campo] = t("Data inválida")
         return ""
 
 
@@ -129,17 +134,17 @@ def _numero(valor, campo, erros, minimo, maximo) -> int:
     try:
         numero = int(str(valor if valor is not None else "").strip() or 0)
     except ValueError:
-        erros[campo] = "Número inválido"
+        erros[campo] = t("Número inválido")
         return 0
     if not minimo <= numero <= maximo:
-        erros[campo] = f"Use entre {minimo} e {maximo}"
+        erros[campo] = t("Use entre {minimo} e {maximo}", minimo=minimo, maximo=maximo)
     return numero
 
 
 def _escolha(valor, opcoes, campo, erros) -> str:
     texto = str(valor or "")
     if texto not in opcoes:
-        erros[campo] = "Opção inválida"
+        erros[campo] = t("Opção inválida")
         return ""
     return texto
 
@@ -159,9 +164,9 @@ def normalizar_ave(dados: dict, erros: dict) -> dict:
     # "cic 054 001" e "CIC054001" serem a mesma ave na busca e na conferência.
     anilha = re.sub(r"\s+", "", str(dados.get("anilha") or "")).upper()
     if not anilha:
-        erros["anilha"] = "Preenchimento obrigatório"
+        erros["anilha"] = t("Preenchimento obrigatório")
     elif len(anilha) > _LIMITES["anilha"]:
-        erros["anilha"] = f"Use no máximo {_LIMITES['anilha']} caracteres"
+        erros["anilha"] = t("Use no máximo {a0} caracteres", a0=_LIMITES["anilha"])
     saida["anilha"] = anilha
     saida["ano"] = _numero(dados.get("ano"), "ano", erros, 1900, 2100)
     saida["nome"] = _texto(dados.get("nome"), "nome", erros)
@@ -179,7 +184,7 @@ def normalizar_ave(dados: dict, erros: dict) -> dict:
     # Ave vendida, doada, trocada ou morta não está mais no plantel (regra da planilha).
     saida["ativa"] = False if saida["saida_tipo"] else bool(dados.get("ativa", True))
     if saida["data_nascimento"] and saida["saida_data"] and saida["saida_data"] < saida["data_nascimento"]:
-        erros["saida_data"] = "A saída não pode ser antes do nascimento"
+        erros["saida_data"] = t("A saída não pode ser antes do nascimento")
     return saida
 
 
@@ -203,7 +208,7 @@ def normalizar_prefs(dados: dict, erros: dict) -> dict:
         if campo in ("sigla_anilha", "numero_criador"):
             # Modelo da anilha: sigla + número do criador + sequência + ano.
             if texto and not texto.isalnum():
-                erros[campo] = "Use apenas letras e números"
+                erros[campo] = t("Use apenas letras e números")
                 texto = ""
             texto = texto.upper()
         saida[campo] = texto
@@ -253,23 +258,25 @@ def validar_ave(dados: dict, obter_ave, listar_aves) -> dict:
         if outra["id"] == propria_id or outra.get("deleted"):
             continue
         if outra.get("ano") == campos["ano"] and str(outra.get("anilha", "")).upper() == campos["anilha"]:
-            erros.setdefault("anilha", "Já existe uma ave com esta anilha neste ano")
+            erros.setdefault("anilha", t("Já existe uma ave com esta anilha neste ano"))
             break
 
     aves = listar_aves()
-    for papel, campo, artigo in (("M", "pai_id", "o pai"), ("F", "mae_id", "a mãe")):
+    for papel, campo in (("M", "pai_id"), ("F", "mae_id")):
         alvo_id = campos[campo]
         if not alvo_id:
             continue
         alvo = obter_ave(alvo_id)
         if alvo_id == propria_id:
-            erros[campo] = "A ave não pode ser seu próprio pai ou mãe"
+            erros[campo] = t("A ave não pode ser seu próprio pai ou mãe")
         elif alvo is None or alvo.get("deleted"):
-            erros[campo] = "Ave não encontrada"
+            erros[campo] = t("Ave não encontrada")
         elif alvo.get("sexo") != papel:
-            erros[campo] = f"Selecione uma ave {'macho' if papel == 'M' else 'fêmea'} para {artigo}"
+            erros[campo] = (
+                t("Selecione uma ave macho para o pai") if papel == "M" else t("Selecione uma ave fêmea para a mãe")
+            )
         elif propria_id and alvo_id in descendentes(propria_id, aves):
-            erros[campo] = "Este parentesco criaria um ciclo na genealogia"
+            erros[campo] = t("Este parentesco criaria um ciclo na genealogia")
 
     if erros:
         raise ValidationError(erros)
@@ -280,26 +287,26 @@ def validar_acasalamento(dados: dict, obter_ave) -> dict:
     erros = {}
     campos = normalizar_acasalamento(dados, erros)
 
-    for papel, campo, nome in (("M", "macho_id", "macho"), ("F", "femea_id", "fêmea")):
+    for papel, campo in (("M", "macho_id"), ("F", "femea_id")):
         alvo_id = campos[campo]
         if not alvo_id:
-            erros[campo] = "Selecione a ave"
+            erros[campo] = t("Selecione a ave")
             continue
         alvo = obter_ave(alvo_id)
         if alvo is None or alvo.get("deleted"):
-            erros[campo] = "Ave não encontrada"
+            erros[campo] = t("Ave não encontrada")
         elif alvo.get("sexo") != papel:
-            erros[campo] = f"Selecione uma ave {nome}"
+            erros[campo] = t("Selecione uma ave macho") if papel == "M" else t("Selecione uma ave fêmea")
 
     if campos["macho_id"] and campos["macho_id"] == campos["femea_id"]:
-        erros["femea_id"] = "Macho e fêmea não podem ser a mesma ave"
+        erros["femea_id"] = t("Macho e fêmea não podem ser a mesma ave")
 
     # As etapas da reprodução acontecem em ordem: juntar → postura → choca → nascimento → separação.
     informadas = [(campo, campos[campo]) for campo in DATAS_ACASALAMENTO if campos[campo]]
     # strict=False: são pares consecutivos — a segunda lista é a primeira sem o início.
     for (anterior, data_anterior), (campo, data_campo) in zip(informadas, informadas[1:], strict=False):
         if data_campo < data_anterior:
-            erros[campo] = f"Não pode ser antes de “{ROTULO_DATA_ACASALAMENTO[anterior]}”"
+            erros[campo] = t("Não pode ser antes de “{a0}”", a0=ROTULO_DATA_ACASALAMENTO[anterior])
             break
 
     if erros:
@@ -320,18 +327,19 @@ def pode_excluir_ave(ave: dict, aves: list, acasalamentos: list) -> str:
     ave_id = ave["id"]
     filhos = [a for a in aves if not a.get("deleted") and ave_id in (a.get("pai_id"), a.get("mae_id"))]
     if filhos:
-        return (
-            f"Esta ave é pai ou mãe de {len(filhos)} ave(s). Para não perder o "
-            "pedigree dos filhos, registre a saída dela (venda, troca, doação ou óbito) em vez de excluir."
+        return t(
+            "Esta ave é pai ou mãe de {a0} ave(s). Para não perder o pedigree dos filhos, registre a saída dela "
+            "(venda, troca, doação ou óbito) em vez de excluir.",
+            a0=len(filhos),
         )
     acasalamentos_da_ave = [
         m for m in acasalamentos if not m.get("deleted") and ave_id in (m.get("macho_id"), m.get("femea_id"))
     ]
     if acasalamentos_da_ave:
-        return (
-            f"Esta ave participa de {len(acasalamentos_da_ave)} acasalamento(s). "
-            "Para não perder o histórico de reprodução, registre a saída dela em "
-            "vez de excluir."
+        return t(
+            "Esta ave participa de {a0} acasalamento(s). Para não perder o histórico de reprodução, registre a "
+            "saída dela em vez de excluir.",
+            a0=len(acasalamentos_da_ave),
         )
     return ""
 
@@ -421,9 +429,9 @@ def sexo_rotulo(sexo: str) -> str:
 
 
 def data_br(iso: str) -> str:
-    """'2024-10-20' → '20/10/2024' (vazio continua vazio)."""
+    """'2024-10-20' → '20/10/2024', no formato do idioma do app (vazio continua vazio)."""
     try:
-        return date.fromisoformat(iso).strftime("%d/%m/%Y") if iso else ""
+        return date.fromisoformat(iso).strftime(i18n.formato_de_data()) if iso else ""
     except ValueError:
         return iso or ""
 
@@ -439,14 +447,14 @@ def data_hora_br(iso: str) -> str:
         return str(iso)
     if instante.tzinfo is None:
         instante = instante.replace(tzinfo=UTC)
-    return instante.astimezone().strftime("%d/%m/%Y %H:%M")
+    return instante.astimezone().strftime(i18n.formato_de_data(com_hora=True))
 
 
 def status_ave(ave: dict) -> str:
     """'No plantel' ou o motivo da saída, para a faixa do card."""
     if ave.get("saida_tipo"):
         return SAIDA_ROTULOS.get(ave["saida_tipo"], ave["saida_tipo"])
-    return "No plantel"
+    return t("No plantel")
 
 
 def nome_de_arquivo(base: str, extensao: str = "pdf") -> str:
@@ -486,19 +494,19 @@ def rotulo_gaiola(acasalamento: dict) -> str:
     'Acasalamento sem gaiola' quando não informou."""
     gaiola = str(acasalamento.get("gaiola") or "").strip()
     if not gaiola:
-        return "Acasalamento sem gaiola"
-    return gaiola if gaiola.lower().startswith("gaiola") else f"Gaiola {gaiola}"
+        return t("Acasalamento sem gaiola")
+    return gaiola if gaiola.lower().startswith("gaiola") else t("Gaiola {gaiola}", gaiola=gaiola)
 
 
 def _detalhe_etapa(acasalamento: dict, campo: str, filhos: int) -> str:
     if campo == "data_postura":
         ovos = acasalamento.get("num_ovos") or 0
-        return f"{ovos} ovo(s)" if ovos else ""
+        return t("{ovos} ovo(s)", ovos=ovos) if ovos else ""
     if campo == "data_nascimento":
         if filhos:
-            return f"{filhos} filhote(s) cadastrado(s)"
+            return t("{filhos} filhote(s) cadastrado(s)", filhos=filhos)
         numero = acasalamento.get("num_filhotes") or 0
-        return f"{numero} filhote(s)" if numero else ""
+        return t("{numero} filhote(s)", numero=numero) if numero else ""
     return ""
 
 
@@ -530,18 +538,18 @@ def linha_do_tempo(acasalamento: dict, filhos: int = 0) -> list:
 def etapa_acasalamento(acasalamento: dict, filhos: int = 0) -> str:
     """A última etapa alcançada, para a faixa do card."""
     if acasalamento.get("data_separacao"):
-        return "Separados"
+        return t("Separados")
     if acasalamento.get("data_nascimento") or filhos:
         numero = filhos or acasalamento.get("num_filhotes") or 0
-        return f"{numero} filhote(s)" if numero else "Nasceram"
+        return t("{numero} filhote(s)", numero=numero) if numero else t("Nasceram")
     if acasalamento.get("data_choca"):
-        return "Choca"
+        return t("Choca")
     if acasalamento.get("data_postura"):
         ovos = acasalamento.get("num_ovos") or 0
-        return f"Postura · {ovos} ovo(s)" if ovos else "Postura"
+        return t("Postura · {ovos} ovo(s)", ovos=ovos) if ovos else t("Postura")
     if acasalamento.get("data_juntou"):
-        return "Juntos"
-    return "Sem data"
+        return t("Juntos")
+    return t("Sem data")
 
 
 def _maior_sequencia(aves: list, prefs: dict, ano: int) -> tuple:

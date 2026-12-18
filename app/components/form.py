@@ -20,8 +20,10 @@ from config import (
 )
 from services import diagnostico, domain, session_scope, ui
 from services.api_client import APIError
+from services.i18n import t
 from services.plantel_store import AcaoInvalida
 
+from components import idioma
 from components.loading import snack_error
 
 LARGURA_CARTAO = 340
@@ -49,7 +51,7 @@ def campo(label: str, icone=None, dica: str = "", senha: bool = False, inicial: 
 
 def campo_codigo(inicial: str = "") -> ft.TextField:
     return campo(
-        "Código de 6 dígitos",
+        t("Código de 6 dígitos"),
         icone=ft.Icons.MAIL_OUTLINED,
         inicial=inicial,
         keyboard_type=ft.KeyboardType.NUMBER,
@@ -138,10 +140,12 @@ def _nome_da_acao(botao, acao) -> str:
         # Sem nome útil (lambda, função aninhada): vale a ação em curso,
         # marcada por quem abriu o diálogo, por exemplo.
         atual, _tela = diagnostico.contexto()
+        # i18n: não traduzir — rótulo do registro de diagnóstico
         return atual or "ação"
     for prefixo in ("handle_", "on_"):
         if nome.startswith(prefixo):
             nome = nome[len(prefixo) :]
+    # i18n: não traduzir — rótulo do registro de diagnóstico
     return nome.replace("_", " ") or "ação"
 
 
@@ -185,7 +189,7 @@ def rodar_acao(page: ft.Page, botao: BotaoPrimario, acao, campos: dict = None, a
                 return
             except domain.ValidationError as err:
                 # Regra do plantel violada: cada problema vai para o seu campo.
-                ui.post(page, _fim, APIError("Confira os campos indicados.", campos=err.erros))
+                ui.post(page, _fim, APIError(t("Confira os campos indicados."), campos=err.erros))
                 return
             except AcaoInvalida as err:
                 ui.post(page, _fim, APIError(str(err)))
@@ -195,7 +199,7 @@ def rodar_acao(page: ft.Page, botao: BotaoPrimario, acao, campos: dict = None, a
             except Exception as err:
                 diagnostico.erro(err, "ação")
                 print(f"[ACAO] {type(err).__name__}: {err}", flush=True)
-                ui.post(page, _fim, APIError("Não foi possível concluir. Tente novamente."))
+                ui.post(page, _fim, APIError(t("Não foi possível concluir. Tente novamente.")))
                 return
         ui.post(page, _fim, None, resultado)
 
@@ -240,10 +244,17 @@ def aviso(
 
 
 def tela_fluxo(
-    page: ft.Page, titulo: str, subtitulo: str, *conteudo, on_voltar=None, largura: int = LARGURA_CARTAO
+    page: ft.Page,
+    titulo: str,
+    subtitulo: str,
+    *conteudo,
+    on_voltar=None,
+    largura: int = LARGURA_CARTAO,
+    seletor_idioma: bool = False,
 ) -> ft.Container:
     """Molde das telas de conta: fundo grafite, seta de voltar e um cartão
-    branco centralizado, que rola quando o teclado abre."""
+    branco centralizado, que rola quando o teclado abre. Com `seletor_idioma`,
+    a bandeira do idioma em uso fica no canto do cabeçalho."""
     itens_topo = [
         ft.Text(
             titulo,
@@ -271,6 +282,7 @@ def tela_fluxo(
                     alignment=ft.alignment.center,
                 ),
                 ft.Column(controls=itens_topo, spacing=1, expand=True),
+                *([idioma.botao_idioma(page)] if seletor_idioma else []),
             ],
             spacing=8,
             vertical_alignment=ft.CrossAxisAlignment.CENTER,

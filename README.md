@@ -22,8 +22,13 @@ Os dados ficam no aparelho (cifrados) e sincronizam com a Plataforma Web/API em
 - **Consulta** — pedigree de 5 gerações em tabela, árvore genealógica sem corte
   (abre com a ave no meio, com arrastar, pinça ou roda do mouse e botões de
   zoom) e PDF do pedigree para compartilhar ou salvar.
-- **Conta** — perfil do criador, sincronização, senha, política de privacidade,
-  exclusão da conta e saída.
+- **Conta** — perfil do criador, sincronização, senha, Termos de Uso, Política de
+  Privacidade e Política de Cookies, exclusão da conta e saída.
+- **Idioma** — a bandeira do idioma em uso fica no canto da tela de entrada; um
+  toque abre a lista (português, inglês, espanhol, francês, italiano e alemão) e
+  o app inteiro muda na hora. No menu Conta, as seis bandeiras ficam lado a
+  lado. A escolha fica guardada no aparelho, o servidor passa a responder no
+  mesmo idioma e os documentos do site (Termos, Privacidade, Cookies) abrem nele.
 
 ## Usar o app
 
@@ -152,7 +157,9 @@ para `tests/_servidor_falso.py`, que responde com o mesmo contrato do servidor r
 não se controla: servidor fora do ar, instável, token vencido e alterações feitas em
 outro aparelho. Os arquivos `test_vias_entrada.py`, `test_vias_plantel.py`,
 `test_vias_consulta.py` e `test_vias_reproducao.py` percorrem as vias por esse
-caminho; os demais testes cobrem cada peça isolada.
+caminho; `test_idioma.py` percorre a escolha do idioma pelas bandeiras (e confere
+que toda frase do app tem tradução nos cinco idiomas); os demais testes cobrem
+cada peça isolada.
 
 Os testes dirigem controles e conferem o que o app entrega ao sistema — por exemplo,
 os bytes do PDF passados à folha de compartilhamento e à tela de salvar.
@@ -224,6 +231,7 @@ AppFLY/
     │   ├── genealogy_tree.py    # árvore genealógica com arrastar e zoom
     │   ├── exportacao.py        # diálogo Compartilhar / Salvar de um PDF
     │   ├── diagnostics_dialog.py# diálogo Diagnóstico
+    │   ├── idioma.py            # escolha do idioma pelas bandeiras (entrada e menu Conta)
     │   └── loading.py, flet_compat.py
     ├── screens/     # entrada, conta, painel, aves (lista, cadastro, ficha),
     │                # reprodução (lista, cadastro, detalhe, filhotes) e consulta
@@ -233,11 +241,13 @@ AppFLY/
     │   ├── pedigree.py          # linhas do pedigree e posições da árvore
     │   ├── pedigree_pdf.py      # PDF do pedigree;  reproducao_pdf.py: ficha de anotações
     │   ├── sync.py, sync_worker.py, api_client.py   # sincronização e HTTP
+    │   ├── i18n.py, idiomas/     # idioma em vigor, t() e formato de data; os textos de cada idioma
     │   ├── storage.py, crypto.py, device_key.py, protected_files.py, session_scope.py, data_paths.py
     │   ├── ui.py, app_state.py, biometria.py, diagnostico.py
     ├── vendor/      # extensão própria appfly-local-auth (cofre de chaves + digital)
-    ├── tools/       # build, mapa de vias, testes por via, checagem de API, assets
-    ├── assets/      # ícone, splash (arte provisória — substitua pela definitiva)
+    ├── tools/       # build, mapa de vias, testes por via, checagem de API
+    ├── assets/      # marca NinhoTech: icon.png (launcher), simbolo.webp (login), splash.png e splash_dark.png
+    │                # e bandeiras/ (as seis bandeiras do seletor de idioma)
     └── tests/
 ```
 
@@ -252,3 +262,9 @@ AppFLY/
    assunto; o estado compartilhado entre eles é o `ctx`.
 5. Erro que o app engole de propósito diz isso num comentário; os demais são
    registrados no Diagnóstico (`services/diagnostico.py`).
+6. Todo texto que o criador lê passa por `t("…")`, escrito em português — a frase é
+   a própria chave, e as tabelas de rótulos são `Rotulos({...})`. Os outros idiomas
+   ficam em `services/idiomas/<codigo>.py`, um registro por linha: uma frase nova
+   entra com a tradução nos cinco arquivos, e `tests/test_idioma.py` falha se
+   alguma frase do app faltar ou sobrar em algum deles. Valor que o servidor grava
+   (código de sexo, tipo de saída, "Bearer") não é traduzido na origem.

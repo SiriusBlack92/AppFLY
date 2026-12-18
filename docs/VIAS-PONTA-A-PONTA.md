@@ -88,7 +88,7 @@ Abrir o app, entrar, criar conta, recuperar a senha, sair e excluir a conta.
 
 1. Toca em Criar conta
 2. Preenche nome, e-mail, senha e confirmação
-3. Marca a Política de Privacidade
+3. Marca o aceite dos Termos de Uso e da Política de Privacidade
 4. Toca em Criar conta
 5. App pede /auth/register/
 6. Servidor devolve tokens
@@ -114,7 +114,7 @@ Abrir o app, entrar, criar conta, recuperar a senha, sair e excluir a conta.
 
 1. Senhas diferentes → campo de confirmação
 2. Senha curta → campo Senha
-3. Sem aceitar a Política → aviso
+3. Sem aceitar os Termos e a Política → aviso
 4. Senha comum → servidor recusa → campo Senha
 
 **Testes:** `test_vias_entrada.py::test_criar_conta`
@@ -306,12 +306,14 @@ Abrir o app, entrar, criar conta, recuperar a senha, sair e excluir a conta.
 
 **Testes:** `test_vias_entrada.py::test_excluir_conta`
 
-### E25 · Abrir a Política de Privacidade
+### E25 · Abrir os Termos de Uso, a Política de Privacidade e a Política de Cookies
 
-**Resultado esperado:** O link abre a política (na entrada e em Conta) no navegador.
+**Resultado esperado:** Os links abrem os três documentos (na entrada, no cadastro e em Conta) no navegador, no idioma do app.
 
-1. Toca em Política de Privacidade
-2. Navegador abre o endereço da política
+1. Toca em Termos de Uso e em Política de Privacidade, na entrada
+2. No cadastro, o aceite traz os dois documentos
+3. Navegador abre cada endereço com o idioma do app
+4. Pelo menu Conta: os três documentos
 
 **Testes:** `test_vias_entrada.py::test_politica_de_privacidade`
 
@@ -872,7 +874,7 @@ Build, servidor, arranque e o que acontece quando algo dá errado.
 3. Build
 4. Manifesto conferido: backup, Android TV, http simples
 
-**Testes:** `test_ferramentas_build.py::test_endereco_do_servidor`, `test_ferramentas_build.py::test_enderecos_do_apk_de_teste`, `test_ferramentas_build.py::test_manifesto_do_apk_de_teste`, `test_ferramentas_build.py::test_manifesto_do_build_de_loja`
+**Testes:** `test_ferramentas_build.py::test_endereco_do_servidor`, `test_ferramentas_build.py::test_enderecos_do_apk_de_teste`, `test_ferramentas_build.py::test_enderecos_de_producao`, `test_ferramentas_build.py::test_manifesto_do_apk_de_teste`, `test_ferramentas_build.py::test_manifesto_do_build_de_loja`
 
 ### X02 · Servidor: testes e roteiro HTTP
 
@@ -905,3 +907,43 @@ Build, servidor, arranque e o que acontece quando algo dá errado.
 6. Erro de uma execução anterior continua lá depois de reiniciar
 
 **Testes:** `test_diagnostico.py::test_registro_traz_tela_acao_e_rastro`, `test_diagnostico.py::test_erro_esperado_nao_e_registrado`, `test_diagnostico.py::test_repeticao_conta_e_limite_guarda_os_recentes`, `test_diagnostico.py::test_registro_sobrevive_a_reiniciar`, `test_diagnostico.py::test_excecao_que_ninguem_tratou`, `test_diagnostico.py::test_falha_interna_nunca_derruba`, `test_diagnostico.py::test_dialogo_mostra_lista_e_entrega_relatorio`, `test_vias_entrada.py::test_erro_fica_registrado`
+
+## I · Idioma
+
+Escolher o idioma pelas bandeiras e ver o app inteiro traduzido.
+
+### I01 · Escolher o idioma na tela de entrada
+
+**Resultado esperado:** A bandeira do idioma em uso abre a lista de idiomas; escolher um remonta a entrada no idioma novo, que fica guardado para as próximas vezes.
+
+1. Toca na bandeira do idioma em uso
+2. Lista de idiomas é aberta
+3. Escolhe um idioma
+4. A tela de entrada é remontada no idioma novo
+5. O cadastro também vem no idioma novo, com os documentos do site
+6. Fecha e abre o app: continua no idioma escolhido
+7. Volta ao português pelo mesmo caminho
+
+**Testes:** `test_idioma.py::test_idioma_pela_bandeira_na_entrada`
+
+### I02 · Escolher o idioma no menu Conta
+
+**Resultado esperado:** As bandeiras no menu Conta trocam o idioma na hora: a tela aberta é remontada e o servidor passa a receber o idioma do app.
+
+1. Abre o menu Conta
+2. Toca numa bandeira
+3. O menu fecha e a tela aberta é remontada no idioma novo
+4. Os pedidos ao servidor vão com o idioma do app
+5. Volta ao português pelo mesmo caminho
+
+**Testes:** `test_idioma.py::test_idioma_pelo_menu_conta`
+
+### I03 · Textos do app nos cinco idiomas
+
+**Resultado esperado:** Toda frase que o app mostra tem tradução em inglês, espanhol, francês, italiano e alemão, com os mesmos campos.
+
+1. Frases do app são recolhidas do código
+2. Cada idioma tem todas as frases
+3. Os campos de cada frase coincidem
+
+**Testes:** `test_idioma.py::test_catalogos_completos`

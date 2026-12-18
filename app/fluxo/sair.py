@@ -17,6 +17,7 @@ from config import (
 )
 from services import app_state, diagnostico, session_scope, ui
 from services.api_client import APIError, api, erro_autenticacao_definitivo
+from services.i18n import t
 from services.sync import sincronizar
 
 
@@ -43,14 +44,17 @@ def montar(ctx):
         if not pendentes:
             ctx._sair()
             return
-        acoes = [("Cancelar", "#E5E7EB", None), ("Sair", COLOR_ERROR, lambda: ctx._sair())]
+        acoes = [(t("Cancelar"), "#E5E7EB", None), (t("Sair"), COLOR_ERROR, lambda: ctx._sair())]
         if app_state.snapshot()["online"]:
-            acoes.insert(1, ("Sincronizar e sair", COLOR_SNACK_SUCCESS, _sincronizar_e_sair))
+            acoes.insert(1, (t("Sincronizar e sair"), COLOR_SNACK_SUCCESS, _sincronizar_e_sair))
         confirmar_acao(
             ctx.page,
-            "Sair da conta",
-            f"Há {pendentes} alteração(ões) feitas neste aparelho e ainda sem enviar. "
-            "Elas continuam salvas aqui e são enviadas quando você entrar de novo.",
+            t("Sair da conta"),
+            t(
+                "Há {pendentes} alteração(ões) feitas neste aparelho e ainda sem enviar. Elas continuam salvas aqui e "
+                "são enviadas quando você entrar de novo.",
+                pendentes=pendentes,
+            ),
             acoes,
         )
 
@@ -72,7 +76,7 @@ def montar(ctx):
         aceita; a senha errada aparece no próprio campo, sem apagar nada."""
         holder = {}
         f_senha = ft.TextField(
-            label="Senha da conta",
+            label=t("Senha da conta"),
             password=True,
             can_reveal_password=True,
             error=erro_senha or None,
@@ -91,11 +95,11 @@ def montar(ctx):
         def _excluir(e=None):
             senha = f_senha.value or ""
             if not senha:
-                f_senha.error = "Informe sua senha"
+                f_senha.error = t("Informe sua senha")
                 ctx.page.update()
                 return
             _fechar()
-            snack_info(ctx.page, "Excluindo a conta...")
+            snack_info(ctx.page, t("Excluindo a conta..."))
 
             def _erro(err):
                 def _na_tela():
@@ -119,7 +123,7 @@ def montar(ctx):
                         return
                     except Exception as err:
                         diagnostico.erro(err, "excluir a conta")
-                        ui.post(ctx.page, _erro(APIError("Não foi possível concluir. Tente novamente.")))
+                        ui.post(ctx.page, _erro(APIError(t("Não foi possível concluir. Tente novamente."))))
                         return
                     store = ctx._plantel()
                     if store is not None:
@@ -130,20 +134,22 @@ def montar(ctx):
                             # que sobrou fica registrado para o suporte achar.
                             diagnostico.erro(err, "apagar os dados do aparelho")
                     ctx._fechar_conta()
-                    ctx.show_login("Conta excluída. Obrigado por usar o AppFLY.")
+                    ctx.show_login(t("Conta excluída. Obrigado por usar o AppFLY."))
 
             threading.Thread(target=session_scope.serialized(_run), daemon=True).start()
 
         dlg = ft.AlertDialog(
             modal=True,
-            title=ft.Text("Excluir conta e dados", color=COLOR_WHITE, weight=ft.FontWeight.BOLD),
+            title=ft.Text(t("Excluir conta e dados"), color=COLOR_WHITE, weight=ft.FontWeight.BOLD),
             bgcolor=COLOR_SURFACE,
             content=ft.Column(
                 [
                     ft.Text(
-                        "Isto apaga a sua conta e TODOS os dados sincronizados dela no "
-                        "servidor, à vista de todos os seus aparelhos. Os dados deste "
-                        "aparelho também são removidos. Não tem como desfazer.",
+                        t(
+                            "Isto apaga a sua conta e TODOS os dados sincronizados dela no servidor, à vista de todos "
+                            "os seus "
+                            "aparelhos. Os dados deste aparelho também são removidos. Não tem como desfazer.",
+                        ),
                         size=13.5,
                         color="#E5E7EB",
                     ),
@@ -153,8 +159,8 @@ def montar(ctx):
                 tight=True,
             ),
             actions=[
-                ft.TextButton("Cancelar", style=ft.ButtonStyle(color="#E5E7EB"), on_click=lambda e: _fechar()),
-                ft.TextButton("Excluir conta e dados", style=ft.ButtonStyle(color=COLOR_ERROR), on_click=_excluir),
+                ft.TextButton(t("Cancelar"), style=ft.ButtonStyle(color="#E5E7EB"), on_click=lambda e: _fechar()),
+                ft.TextButton(t("Excluir conta e dados"), style=ft.ButtonStyle(color=COLOR_ERROR), on_click=_excluir),
             ],
         )
         holder["dlg"] = dlg

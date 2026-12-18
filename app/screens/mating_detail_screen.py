@@ -19,6 +19,7 @@ from components.form import BotaoPrimario, cartao, confirmar_acao, linha_dado, r
 from components.loading import snack_success
 from config import COLOR_ERROR, COLOR_TEXT, COLOR_TEXT_LIGHT, COLOR_VIOLET, COLOR_WHITE
 from services import domain
+from services.i18n import t
 
 _COR_FIO = "#E5E7EB"
 _COR_FIO_FEITO = "#C4B5FD"
@@ -38,9 +39,9 @@ def _etapa_da_linha(etapa: dict, proxima_feita: bool, ultima: bool) -> ft.Row:
     fio = ft.Container(
         width=2, height=0 if ultima else 30, bgcolor=_COR_FIO_FEITO if feita and proxima_feita else _COR_FIO
     )
-    quando = domain.data_br(etapa["data"]) or "Ainda não aconteceu"
+    quando = domain.data_br(etapa["data"]) or t("Ainda não aconteceu")
     if etapa["dias"] is not None:
-        quando += f" · {etapa['dias']} dia(s) depois"
+        quando += t(" · {a0} dia(s) depois", a0=etapa["dias"])
     textos = [
         ft.Text(
             etapa["rotulo"],
@@ -100,11 +101,11 @@ def MatingDetailScreen(
     if acasalamento is None:
         return tela_fluxo(
             page,
-            "Acasalamento",
+            t("Acasalamento"),
             "",
             cartao(
                 ft.Text(
-                    "Este acasalamento não existe mais. Talvez tenha sido excluído ou alterado em outro aparelho.",
+                    t("Este acasalamento não existe mais. Talvez tenha sido excluído ou alterado em outro aparelho."),
                     size=13.5,
                     color=COLOR_TEXT,
                 )
@@ -125,21 +126,21 @@ def MatingDetailScreen(
             return linha_dado(
                 rotulo, f"{domain.anilha(ave)} · {domain.nome_ave(ave)}", ao_tocar=lambda: on_abrir_ave(ave_id)
             )
-        return linha_dado(rotulo, "Ave não encontrada" if ave_id else "")
+        return linha_dado(rotulo, t("Ave não encontrada") if ave_id else "")
 
     macho = store.ave(acasalamento.get("macho_id") or "") if acasalamento.get("macho_id") else None
     femea = store.ave(acasalamento.get("femea_id") or "") if acasalamento.get("femea_id") else None
     casal = [
-        _fila_ave("Macho", acasalamento.get("macho_id") or ""),
-        _fila_ave("Fêmea", acasalamento.get("femea_id") or ""),
+        _fila_ave(t("Macho"), acasalamento.get("macho_id") or ""),
+        _fila_ave(t("Fêmea"), acasalamento.get("femea_id") or ""),
     ]
     if acasalamento.get("gaiola"):
-        casal.insert(0, linha_dado("Gaiola", acasalamento["gaiola"]))
+        casal.insert(0, linha_dado(t("Gaiola"), acasalamento["gaiola"]))
 
     blocos = [
-        cartao(*titulo_cartao("Casal"), *casal),
+        cartao(*titulo_cartao(t("Casal")), *casal),
         cartao(
-            *titulo_cartao("Linha do tempo", "Cada etapa, do dia em que juntaram à separação"),
+            *titulo_cartao(t("Linha do tempo"), t("Cada etapa, do dia em que juntaram à separação")),
             _linha_do_tempo(acasalamento, len(filhos)),
         ),
     ]
@@ -150,31 +151,39 @@ def MatingDetailScreen(
     ]
     blocos.append(
         cartao(
-            *titulo_cartao(f"Filhotes ({len(filhos)})", "Cada filhote é uma ave do plantel, já ligada ao casal"),
+            *titulo_cartao(
+                t(
+                    "Filhotes ({a0})",
+                    a0=len(filhos),
+                ),
+                t("Cada filhote é uma ave do plantel, já ligada ao casal"),
+            ),
             *filhotes,
             *([ft.Container(height=4)] if filhos else []),
-            _botao_contorno("Registrar filhotes", ft.Icons.PETS_OUTLINED, lambda e: on_filhotes(acasalamento)),
+            _botao_contorno(t("Registrar filhotes"), ft.Icons.PETS_OUTLINED, lambda e: on_filhotes(acasalamento)),
         )
     )
     if acasalamento.get("observacoes"):
         blocos.append(
-            cartao(*titulo_cartao("Observações"), ft.Text(acasalamento["observacoes"], size=13.5, color=COLOR_TEXT))
+            cartao(*titulo_cartao(t("Observações")), ft.Text(acasalamento["observacoes"], size=13.5, color=COLOR_TEXT))
         )
 
     def _excluir(e=None):
         def _pronto(_):
-            snack_success(page, "Acasalamento excluído.")
+            snack_success(page, t("Acasalamento excluído."))
             on_excluida()
 
         confirmar_acao(
             page,
-            "Excluir este acasalamento?",
-            "Os filhotes continuam cadastrados, com pai e mãe. Só o vínculo com "
-            "a gaiola é removido. Não tem como desfazer.",
+            t("Excluir este acasalamento?"),
+            t(
+                "Os filhotes continuam cadastrados, com pai e mãe. Só o vínculo com a gaiola é removido. Não tem como "
+                "desfazer.",
+            ),
             [
-                ("Cancelar", COLOR_TEXT_LIGHT, None),
+                (t("Cancelar"), COLOR_TEXT_LIGHT, None),
                 (
-                    "Excluir acasalamento",
+                    t("Excluir acasalamento"),
                     COLOR_ERROR,
                     lambda: rodar_acao(page, None, lambda: on_excluir(registro_id), ao_sucesso=_pronto),
                 ),
@@ -184,10 +193,10 @@ def MatingDetailScreen(
     blocos += [
         ft.Container(height=4),
         ft.Container(
-            width=340, content=BotaoPrimario("Editar acasalamento", lambda e: on_editar(acasalamento)).controle
+            width=340, content=BotaoPrimario(t("Editar acasalamento"), lambda e: on_editar(acasalamento)).controle
         ),
         ft.Container(height=4),
-        ft.TextButton("Excluir acasalamento", style=ft.ButtonStyle(color=COLOR_ERROR), on_click=_excluir),
+        ft.TextButton(t("Excluir acasalamento"), style=ft.ButtonStyle(color=COLOR_ERROR), on_click=_excluir),
     ]
     return tela_fluxo(
         page,

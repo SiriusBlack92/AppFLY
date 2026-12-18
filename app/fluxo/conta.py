@@ -5,6 +5,7 @@ from components import shell
 from screens.lock_screen import LockScreen
 from services import app_state, biometria, session_scope, ui
 from services.api_client import api
+from services.i18n import t
 from services.plantel_store import PlantelStore
 
 
@@ -67,7 +68,8 @@ def montar(ctx):
         ctx.nav_stack.clear()
         ctx._set(
             LockScreen(ctx.page, on_desbloquear=lambda: _desbloquear(token), on_usar_senha=lambda: ctx._sair()),
-            "Bloqueio",
+            t("Bloqueio"),
+            refazer=lambda: _mostrar_bloqueio(token),
         )
 
     @ui.on_page(ctx.page)

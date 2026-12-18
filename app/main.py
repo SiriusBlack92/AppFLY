@@ -25,15 +25,34 @@ from types import SimpleNamespace
 
 import components.flet_compat  # noqa: F401 — instala os aliases no import
 import flet as ft
-from components import shell
+from components import idioma, shell
 from config import COLOR_TEXT, COLOR_TEXT_SOFT
 from fluxo import base, conta, entrada, navegacao, plantel, sair, sincronizacao, telas
 from fluxo.nomes import NOME_ENTRADA  # noqa: F401 — lido pelos testes
-from services import biometria, diagnostico
+from services import biometria, diagnostico, i18n
+from services.i18n import t
+
+
+def _remontar_no_idioma(ctx):
+    """Depois de trocar o idioma: a tela aberta de novo, já no idioma novo.
+
+    Toda tela é montada de novo quando abre (as da pilha, por ctx.remontar(); a de entrada
+    e a de bloqueio, por quem as abriu). O cabeçalho Online/Offline é repintado também.
+    """
+
+    def remontar():
+        if ctx.nav_stack:
+            ctx.remontar()
+        elif ctx.estado.get("refazer_tela"):
+            ctx.estado["refazer_tela"]()
+        shell.refresh_status()
+
+    return remontar
 
 
 async def main(page: ft.Page):
     ctx = SimpleNamespace(page=page)
+    i18n.carregar_idioma()  # o idioma guardado, antes de qualquer texto ser montado
     base.montar(ctx)
     conta.montar(ctx)
     navegacao.montar(ctx)
@@ -60,6 +79,7 @@ async def main(page: ft.Page):
         bloqueio=ctx.handle_bloqueio,
         diagnostico=ctx.abrir_diagnostico,
     )
+    idioma.set_ao_trocar(_remontar_no_idioma(ctx))
 
     # O diagnóstico entra antes do cofre: um erro ao abrir os dados
     # protegidos também precisa ficar registrado.
@@ -79,26 +99,29 @@ async def main(page: ft.Page):
                 content=ft.Column(
                     [
                         ft.Text(
-                            "Não foi possível abrir os dados protegidos deste aparelho.",
+                            t("Não foi possível abrir os dados protegidos deste aparelho."),
                             size=16,
                             weight=ft.FontWeight.BOLD,
                             color=COLOR_TEXT,
                             text_align=ft.TextAlign.CENTER,
                         ),
                         ft.Text(
-                            "Seus arquivos foram preservados. Reinicie o aplicativo; se persistir, contate o suporte.",
+                            t(
+                                "Seus arquivos foram preservados. Reinicie o aplicativo; se persistir, contate o "
+                                "suporte.",
+                            ),
                             size=13.5,
                             color=COLOR_TEXT_SOFT,
                             text_align=ft.TextAlign.CENTER,
                         ),
-                        ft.TextButton("Diagnóstico", on_click=lambda e: ctx.abrir_diagnostico()),
+                        ft.TextButton(t("Diagnóstico"), on_click=lambda e: ctx.abrir_diagnostico()),
                     ],
                     horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                     spacing=14,
                     tight=True,
                 ),
             ),
-            "Dados protegidos",
+            t("Dados protegidos"),
         )
         return
     diagnostico.carregar()  # cofre aberto: lê os erros de execuções anteriores
