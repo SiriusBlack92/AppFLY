@@ -12,7 +12,7 @@ import re
 import flet as ft
 from components.form import BotaoPrimario, campo, cartao, limpar_erros, rodar_acao, tela_fluxo, titulo_cartao
 from components.loading import snack_error
-from config import COLOR_TEXT_LIGHT, COLOR_VIOLET
+from config import COLOR_PRETO, COLOR_TEXT_LIGHT
 from services.i18n import t
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -54,13 +54,13 @@ def RegisterScreen(
     for pedaco in re.split(marcas, t("Li e aceito os {a0} e a {a1}.")):
         if pedaco in links:
             rotulo, abrir = links[pedaco]
-            pedacos.append(ft.TextButton(rotulo, style=ft.ButtonStyle(color=COLOR_VIOLET, padding=0), on_click=abrir))
+            pedacos.append(ft.TextButton(rotulo, style=ft.ButtonStyle(color=COLOR_PRETO, padding=0), on_click=abrir))
         elif pedaco:
             pedacos.append(ft.Text(pedaco, size=13, color=COLOR_TEXT_LIGHT))
 
     termos = ft.Checkbox(
         value=False,
-        active_color=COLOR_VIOLET,
+        active_color=COLOR_PRETO,
         label=ft.Row(pedacos, spacing=0, wrap=True),
     )
 

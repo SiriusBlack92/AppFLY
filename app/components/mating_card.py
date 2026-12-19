@@ -13,7 +13,7 @@ from services import domain
 from components.bird_card import esqueleto_card
 
 COR_FAIXA = COLOR_WARNING
-COR_SEPARADOS = "#9CA3AF"
+COR_SEPARADOS = "#A1A1AA"
 
 
 def _pilula_etapa(acasalamento: dict, filhos: int) -> ft.Container:

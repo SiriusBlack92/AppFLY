@@ -60,7 +60,7 @@ def abrir_exportacao(
     estado = {"aberto": True}
     pronto = pronto or t("O PDF está pronto. Compartilhe ou salve no aparelho.")
     salvo = salvo or t("PDF salvo.")
-    texto = ft.Text(pronto, size=13.5, color="#E5E7EB")
+    texto = ft.Text(pronto, size=13.5, color="#E4E4E7")
     botao_compartilhar = ft.TextButton(t("Compartilhar"), icon=ft.Icons.SHARE_OUTLINED)
     botao_salvar = ft.TextButton(
         t("Salvar no aparelho"), icon=ft.Icons.SAVE_OUTLINED, style=ft.ButtonStyle(color=COLOR_SNACK_SUCCESS)
@@ -114,7 +114,7 @@ def abrir_exportacao(
                 [texto, ft.Row([botao_compartilhar, botao_salvar], wrap=True, spacing=4)], tight=True, spacing=12
             ),
         ),
-        actions=[ft.TextButton(t("Fechar"), style=ft.ButtonStyle(color="#E5E7EB"), on_click=fechar)],
+        actions=[ft.TextButton(t("Fechar"), style=ft.ButtonStyle(color="#E4E4E7"), on_click=fechar)],
     )
     page.open(dialog)
     return dialog

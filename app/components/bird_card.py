@@ -8,7 +8,7 @@ import flet as ft
 from config import COLOR_SUCCESS, COLOR_TEXT, COLOR_TEXT_LIGHT, COLOR_WHITE, SEXO_CORES, SEXO_ROTULOS
 from services import domain
 
-_COR_SAIDA = "#9CA3AF"
+_COR_SAIDA = "#A1A1AA"
 
 
 def esqueleto_card(linha: ft.Row, ao_lado=None, ao_tocar=None) -> ft.Container:
@@ -52,7 +52,7 @@ def _faixa_status(ave: dict) -> ft.Container:
 
 def bird_card(ave: dict, on_tap=None, ao_lado=None) -> ft.Container:
     """Card de uma ave. ao_lado: controle extra (botão) na última linha."""
-    cor = SEXO_CORES.get(ave.get("sexo"), "#9CA3AF")
+    cor = SEXO_CORES.get(ave.get("sexo"), "#A1A1AA")
     tem_nome = bool(ave.get("nome"))
     segunda = " · ".join(
         p

@@ -728,7 +728,7 @@ Pedigree em tabela, árvore genealógica e PDF.
 5. Desistir de salvar
 6. Falha ao compartilhar ou salvar
 
-**Testes:** `test_pedigree_pdf.py::test_pdf_com_cabecalho_e_cinco_geracoes`, `test_pedigree_pdf.py::test_sem_perfil_e_sem_filiacao`, `test_pedigree_pdf.py::test_textos_dificeis_nao_quebram`, `test_vias_consulta.py::test_gerar_pdf_do_pedigree`
+**Testes:** `test_paleta_pdf.py::test_pedigree_e_ficha_saem_na_tinta`, `test_pedigree_pdf.py::test_pdf_com_cabecalho_e_cinco_geracoes`, `test_pedigree_pdf.py::test_sem_perfil_e_sem_filiacao`, `test_pedigree_pdf.py::test_textos_dificeis_nao_quebram`, `test_vias_consulta.py::test_gerar_pdf_do_pedigree`
 
 ### G05 · Abrir a genealogia a partir da ficha
 
@@ -849,7 +849,7 @@ Acasalamentos, linha do tempo, filhotes e ficha para impressão.
 3. …ou Salvar no aparelho
 4. Ano sem acasalamento: explica em vez de gerar
 
-**Testes:** `test_reproducao_pdf.py::test_quatro_por_pagina`, `test_reproducao_pdf.py::test_gaiola_e_casal`, `test_reproducao_pdf.py::test_sem_acasalamento`, `test_vias_reproducao.py::test_ficha_de_anotacoes`
+**Testes:** `test_paleta_pdf.py::test_pedigree_e_ficha_saem_na_tinta`, `test_reproducao_pdf.py::test_quatro_por_pagina`, `test_reproducao_pdf.py::test_gaiola_e_casal`, `test_reproducao_pdf.py::test_sem_acasalamento`, `test_vias_reproducao.py::test_ficha_de_anotacoes`
 
 ### R09 · Acasalamentos aparecem na ficha de cada ave
 

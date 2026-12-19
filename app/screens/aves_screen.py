@@ -15,7 +15,7 @@ from components import shell
 from components.bird_card import bird_card
 from components.form import BotaoPrimario, acompanhar, vazio
 from components.pill_filter import filtros_pill
-from config import COLOR_BG, COLOR_SURFACE, COLOR_TEXT_LIGHT, COLOR_VIOLET, COLOR_WHITE
+from config import COLOR_BG, COLOR_PRETO, COLOR_SURFACE, COLOR_TEXT_LIGHT, COLOR_WHITE
 from services import domain
 from services.i18n import t
 
@@ -39,16 +39,17 @@ def AvesScreen(page: ft.Page, store, on_nova, on_abrir) -> ft.Column:
     estado = {"texto": "", "filtro": "TODAS", "limite": PAGINA}
     ano = date.today().year
 
+    # A busca fica no cabeçalho preto: o foco e o cursor são brancos.
     busca = ft.TextField(
         hint_text=t("Buscar por anilha, nome ou cor"),
         prefix_icon=ft.Icons.SEARCH,
-        border=ft.border.all(1, "#4B5563"),
+        border=ft.border.all(1, "#3F3F46"),
         border_radius=12,
-        bgcolor="#374151",
-        focused_border_color=COLOR_VIOLET,
+        bgcolor="#27272A",
+        focused_border_color=COLOR_WHITE,
         content_padding=ft.padding.symmetric(horizontal=14, vertical=6),
         text_style=ft.TextStyle(color=COLOR_WHITE, size=14),
-        cursor_color=COLOR_VIOLET,
+        cursor_color=COLOR_WHITE,
         autocorrect=False,
     )
     header, _avatar = shell.app_header(page, subtitle_content=busca)
@@ -96,7 +97,7 @@ def AvesScreen(page: ft.Page, store, on_nova, on_abrir) -> ft.Column:
                         height=44,
                         border_radius=12,
                         bgcolor=COLOR_WHITE,
-                        border=ft.border.all(1, "#E5E7EB"),
+                        border=ft.border.all(1, "#E4E4E7"),
                         ink=True,
                         on_click=_mais,
                         alignment=ft.alignment.center,
@@ -104,7 +105,7 @@ def AvesScreen(page: ft.Page, store, on_nova, on_abrir) -> ft.Column:
                             t("Mostrar mais ({restam} restantes)", restam=restam),
                             size=13,
                             weight=ft.FontWeight.W_600,
-                            color=COLOR_VIOLET,
+                            color=COLOR_PRETO,
                         ),
                     ),
                 )

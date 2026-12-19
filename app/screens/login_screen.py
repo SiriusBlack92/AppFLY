@@ -17,7 +17,17 @@ import threading
 import flet as ft
 from components import idioma
 from components.loading import snack_error
-from config import APP_NAME, APP_SUBTITLE, APP_VERSION, COLOR_BG, COLOR_SURFACE, COLOR_TEXT, COLOR_VIOLET, COLOR_WHITE
+from config import (
+    APP_NAME,
+    APP_SUBTITLE,
+    APP_VERSION,
+    COLOR_BG,
+    COLOR_PRETO,
+    COLOR_SURFACE,
+    COLOR_TEXT,
+    COLOR_TEXT_ON_DARK_SOFT,
+    COLOR_WHITE,
+)
 from services import diagnostico, ui
 from services.api_client import APIError, api
 from services.i18n import t
@@ -39,8 +49,8 @@ def LoginScreen(
         prefix_icon=ft.Icons.MAIL_OUTLINED,
         border_radius=12,
         bgcolor=COLOR_BG,
-        border_color="#E5E7EB",
-        focused_border_color=COLOR_VIOLET,
+        border_color="#E4E4E7",
+        focused_border_color=COLOR_PRETO,
         content_padding=ft.padding.symmetric(horizontal=14, vertical=14),
         keyboard_type=ft.KeyboardType.EMAIL,
         autocorrect=False,
@@ -54,8 +64,8 @@ def LoginScreen(
         prefix_icon=ft.Icons.LOCK_OUTLINE,
         border_radius=12,
         bgcolor=COLOR_BG,
-        border_color="#E5E7EB",
-        focused_border_color=COLOR_VIOLET,
+        border_color="#E4E4E7",
+        focused_border_color=COLOR_PRETO,
         content_padding=ft.padding.symmetric(horizontal=14, vertical=14),
     )
 
@@ -119,14 +129,10 @@ def LoginScreen(
     login_btn = ft.Container(
         height=50,
         border_radius=ft.border_radius.all(14),
-        gradient=ft.LinearGradient(
-            begin=ft.alignment.top_left,
-            end=ft.alignment.bottom_right,
-            colors=["#7C3AED", "#2563EB"],
-        ),
+        bgcolor=COLOR_PRETO,
         ink=True,
         on_click=do_login,
-        shadow=ft.BoxShadow(blur_radius=14, color="#4D7C3AED"),
+        shadow=ft.BoxShadow(blur_radius=14, color="#2609090B"),
         content=ft.Row(
             controls=[loading_ring, btn_text],
             alignment=ft.MainAxisAlignment.CENTER,
@@ -211,8 +217,8 @@ def LoginScreen(
         if on_termos:
             on_termos()
 
-    def _estilo_link():
-        return ft.ButtonStyle(color=COLOR_VIOLET)
+    def _estilo_link(cor=COLOR_PRETO):
+        return ft.ButtonStyle(color=cor)
 
     links = ft.Row(
         controls=[
@@ -225,16 +231,23 @@ def LoginScreen(
     )
 
     # Links do rodapé: Termos de Uso, Política de Privacidade e, quando o app oferece, o
-    # Diagnóstico (um erro antes de entrar também precisa poder ser visto).
+    # Diagnóstico (um erro antes de entrar também precisa poder ser visto). Eles ficam fora do
+    # cartão, sobre o fundo preto: o destaque deles é o branco.
     rodape_links = []
     if on_termos:
-        rodape_links.append(ft.TextButton(t("Termos de Uso"), style=_estilo_link(), on_click=lambda e: _termos()))
+        rodape_links.append(
+            ft.TextButton(t("Termos de Uso"), style=_estilo_link(COLOR_WHITE), on_click=lambda e: _termos())
+        )
     if on_privacidade:
         rodape_links.append(
-            ft.TextButton(t("Política de Privacidade"), style=_estilo_link(), on_click=lambda e: _privacidade())
+            ft.TextButton(
+                t("Política de Privacidade"), style=_estilo_link(COLOR_WHITE), on_click=lambda e: _privacidade()
+            )
         )
     if on_diagnostico:
-        rodape_links.append(ft.TextButton(t("Diagnóstico"), style=_estilo_link(), on_click=lambda e: on_diagnostico()))
+        rodape_links.append(
+            ft.TextButton(t("Diagnóstico"), style=_estilo_link(COLOR_WHITE), on_click=lambda e: on_diagnostico())
+        )
     rodape = [ft.Row(rodape_links, alignment=ft.MainAxisAlignment.CENTER, spacing=4, wrap=True)] if rodape_links else []
 
     login_view = ft.Container(
@@ -243,13 +256,13 @@ def LoginScreen(
         content=ft.Stack(
             expand=True,
             controls=[
-                # Brilho violeta decorativo no topo
+                # Brilho branco bem suave no topo, para o preto da tela não ficar plano
                 ft.Container(
                     height=340,
                     gradient=ft.LinearGradient(
                         begin=ft.alignment.top_center,
                         end=ft.alignment.bottom_center,
-                        colors=["#337C3AED", "#007C3AED"],
+                        colors=["#26FFFFFF", "#00FFFFFF"],
                     ),
                 ),
                 # A bandeira do idioma em uso: um toque troca o idioma do app inteiro.
@@ -290,7 +303,7 @@ def LoginScreen(
                             ft.Text(
                                 t(APP_SUBTITLE),
                                 size=13,
-                                color="#9CA3AF",
+                                color="#A1A1AA",
                                 text_align=ft.TextAlign.CENTER,
                             ),
                             ft.Container(height=20),
@@ -319,14 +332,14 @@ def LoginScreen(
                             ft.Text(
                                 t("Seu plantel sempre com você"),
                                 size=11,
-                                color="#9CA3AF",
+                                color="#A1A1AA",
                                 text_align=ft.TextAlign.CENTER,
                             ),
                             *rodape,
                             ft.Text(
                                 t("Versão {APP_VERSION}", APP_VERSION=APP_VERSION),
                                 size=10,
-                                color="#6B7280",
+                                color=COLOR_TEXT_ON_DARK_SOFT,
                                 text_align=ft.TextAlign.CENTER,
                             ),
                         ],

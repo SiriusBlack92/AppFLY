@@ -10,11 +10,11 @@ import threading
 import flet as ft
 from config import (
     COLOR_BG,
-    COLOR_GRADIENT,
+    COLOR_PRETO,
     COLOR_SURFACE,
     COLOR_TEXT,
     COLOR_TEXT_LIGHT,
-    COLOR_VIOLET,
+    COLOR_TEXT_ON_DARK_SOFT,
     COLOR_WARNING,
     COLOR_WHITE,
 )
@@ -37,8 +37,8 @@ def campo(label: str, icone=None, dica: str = "", senha: bool = False, inicial: 
         prefix_icon=icone,
         border_radius=12,
         bgcolor=COLOR_BG,
-        border_color="#E5E7EB",
-        focused_border_color=COLOR_VIOLET,
+        border_color="#E4E4E7",
+        focused_border_color=COLOR_PRETO,
         content_padding=ft.padding.symmetric(horizontal=14, vertical=14),
     )
     if senha:
@@ -64,23 +64,22 @@ def campo_codigo(inicial: str = "") -> ft.TextField:
 
 
 class BotaoPrimario:
-    """Botão gradiente do app com estado de aguardando (anel + texto)."""
+    """Botão preto e liso do app, com estado de aguardando (anel + texto)."""
 
-    def __init__(self, texto: str, ao_clicar):
+    def __init__(self, texto: str, ao_clicar, sobre_escuro: bool = False):
+        """`sobre_escuro` é para o botão posto direto no fundo preto das fichas, fora do cartão
+        branco: ali o destaque se inverte e o botão é branco, com o texto em preto."""
+        tinta = COLOR_PRETO if sobre_escuro else COLOR_WHITE
         self._texto_base = texto
-        self._texto = ft.Text(texto, color=COLOR_WHITE, size=15, weight=ft.FontWeight.BOLD)
-        self._anel = ft.ProgressRing(visible=False, color=COLOR_WHITE, width=20, height=20, stroke_width=3)
+        self._texto = ft.Text(texto, color=tinta, size=15, weight=ft.FontWeight.BOLD)
+        self._anel = ft.ProgressRing(visible=False, color=tinta, width=20, height=20, stroke_width=3)
         self.controle = ft.Container(
             height=50,
             border_radius=ft.border_radius.all(14),
-            gradient=ft.LinearGradient(
-                begin=ft.alignment.top_left,
-                end=ft.alignment.bottom_right,
-                colors=COLOR_GRADIENT,
-            ),
+            bgcolor=COLOR_WHITE if sobre_escuro else COLOR_PRETO,
             ink=True,
             on_click=ao_clicar,
-            shadow=ft.BoxShadow(blur_radius=14, color="#4D7C3AED"),
+            shadow=ft.BoxShadow(blur_radius=14, color="#2609090B"),
             content=ft.Row(
                 controls=[self._anel, self._texto],
                 alignment=ft.MainAxisAlignment.CENTER,
@@ -252,7 +251,7 @@ def tela_fluxo(
     largura: int = LARGURA_CARTAO,
     seletor_idioma: bool = False,
 ) -> ft.Container:
-    """Molde das telas de conta: fundo grafite, seta de voltar e um cartão
+    """Molde das telas de conta: fundo preto, seta de voltar e um cartão
     branco centralizado, que rola quando o teclado abre. Com `seletor_idioma`,
     a bandeira do idioma em uso fica no canto do cabeçalho."""
     itens_topo = [
@@ -266,7 +265,9 @@ def tela_fluxo(
         )
     ]
     if subtitulo:
-        itens_topo.append(ft.Text(subtitulo, size=12, color="#9CA3AF", max_lines=1, overflow=ft.TextOverflow.ELLIPSIS))
+        itens_topo.append(
+            ft.Text(subtitulo, size=12, color=COLOR_TEXT_ON_DARK_SOFT, max_lines=1, overflow=ft.TextOverflow.ELLIPSIS)
+        )
     topo = ft.Container(
         bgcolor=COLOR_SURFACE,
         padding=ft.padding.only(left=8, right=20, top=36, bottom=8),
@@ -309,8 +310,9 @@ def tela_fluxo(
     )
 
 
-def link(texto: str, ao_clicar) -> ft.TextButton:
-    return ft.TextButton(texto, style=ft.ButtonStyle(color=COLOR_VIOLET), on_click=lambda e: ao_clicar())
+def link(texto: str, ao_clicar, cor: str = COLOR_PRETO) -> ft.TextButton:
+    """Link de texto. Sobre o fundo escuro das fichas, passe `COLOR_WHITE`."""
+    return ft.TextButton(texto, style=ft.ButtonStyle(color=cor), on_click=lambda e: ao_clicar())
 
 
 def confirmar_acao(page: ft.Page, titulo: str, texto: str, acoes, conteudo=None) -> None:
@@ -333,7 +335,7 @@ def confirmar_acao(page: ft.Page, titulo: str, texto: str, acoes, conteudo=None)
 
         return ft.TextButton(rotulo, style=ft.ButtonStyle(color=cor), on_click=_run)
 
-    corpo = [ft.Text(texto, size=13.5, color="#E5E7EB")]
+    corpo = [ft.Text(texto, size=13.5, color="#D4D4D8")]
     if conteudo is not None:
         corpo.append(conteudo)
     dlg = ft.AlertDialog(
@@ -348,7 +350,7 @@ def confirmar_acao(page: ft.Page, titulo: str, texto: str, acoes, conteudo=None)
 
 
 def botao_contorno(texto: str, icone, ao_tocar, largura: int = None) -> ft.Container:
-    """Botão de contorno violeta, ao lado do BotaoPrimario (o "Ver
+    """Botão de contorno preto, ao lado do BotaoPrimario (o "Ver
     genealogia" da ficha da ave e o "Registrar filhotes" do acasalamento).
     Sem `largura`, ele enche o contêiner que o recebe."""
     return ft.Container(
@@ -356,13 +358,13 @@ def botao_contorno(texto: str, icone, ao_tocar, largura: int = None) -> ft.Conta
         height=46,
         border_radius=ft.border_radius.all(14),
         bgcolor=COLOR_WHITE,
-        border=ft.border.all(1.2, COLOR_VIOLET),
+        border=ft.border.all(1.2, COLOR_PRETO),
         ink=True,
         on_click=ao_tocar,
         content=ft.Row(
             [
-                ft.Icon(icone, size=19, color=COLOR_VIOLET),
-                ft.Text(texto, size=14, weight=ft.FontWeight.W_700, color=COLOR_VIOLET),
+                ft.Icon(icone, size=19, color=COLOR_PRETO),
+                ft.Text(texto, size=14, weight=ft.FontWeight.W_700, color=COLOR_PRETO),
             ],
             alignment=ft.MainAxisAlignment.CENTER,
             spacing=8,
@@ -408,11 +410,11 @@ def vazio(icone, titulo: str, texto: str = "") -> ft.Column:
         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
         spacing=8,
         controls=[
-            ft.Icon(icone, size=64, color="#CBD5E1"),
+            ft.Icon(icone, size=64, color="#D4D4D8"),
             ft.Text(
                 titulo, size=15, weight=ft.FontWeight.W_500, color=COLOR_TEXT_LIGHT, text_align=ft.TextAlign.CENTER
             ),
-            *([ft.Text(texto, size=12.5, color="#9CA3AF", text_align=ft.TextAlign.CENTER)] if texto else []),
+            *([ft.Text(texto, size=12.5, color="#A1A1AA", text_align=ft.TextAlign.CENTER)] if texto else []),
         ],
     )
 
@@ -423,7 +425,7 @@ def linha_dado(rotulo: str, valor, ao_tocar=None) -> ft.Control:
     texto = ft.Text(
         str(valor) if valor not in (None, "") else "—",
         size=13.5,
-        color=COLOR_TEXT if valor not in (None, "") else "#9CA3AF",
+        color=COLOR_TEXT if valor not in (None, "") else "#A1A1AA",
         expand=True,
         max_lines=2,
         overflow=ft.TextOverflow.ELLIPSIS,
@@ -432,7 +434,7 @@ def linha_dado(rotulo: str, valor, ao_tocar=None) -> ft.Control:
         controls=[
             ft.Container(width=96, content=ft.Text(rotulo, size=12.5, color=COLOR_TEXT_LIGHT)),
             texto,
-            *([ft.Icon(ft.Icons.CHEVRON_RIGHT, size=18, color="#9CA3AF")] if ao_tocar else []),
+            *([ft.Icon(ft.Icons.CHEVRON_RIGHT, size=18, color="#A1A1AA")] if ao_tocar else []),
         ],
         spacing=8,
         vertical_alignment=ft.CrossAxisAlignment.START,

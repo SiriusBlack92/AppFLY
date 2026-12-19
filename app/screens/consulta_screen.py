@@ -25,7 +25,7 @@ from components.form import BotaoPrimario, acompanhar, aviso, link, rodar_acao, 
 from components.genealogy_tree import ArvoreGenealogica
 from components.loading import snack_error
 from components.pill_filter import filtros_pill
-from config import COLOR_BG, COLOR_SURFACE, COLOR_TEXT, COLOR_TEXT_LIGHT, COLOR_VIOLET, COLOR_WHITE, SEXO_CORES
+from config import COLOR_BG, COLOR_PRETO, COLOR_SURFACE, COLOR_TEXT, COLOR_TEXT_LIGHT, COLOR_WHITE, SEXO_CORES
 from services import domain, pedigree, pedigree_pdf
 from services.i18n import t
 
@@ -43,7 +43,7 @@ def _celula(no, largura: int, on_abrir) -> ft.Control:
     """Uma casa da tabela: ave, “não informado” ou aviso."""
     if no is None or no["ave"] is None:
         if no is None:
-            fundo, borda, cor, texto = "#F9FAFB", "#E5E7EB", "#9CA3AF", t("Não informado")
+            fundo, borda, cor, texto = "#FAFAFA", "#E4E4E7", "#A1A1AA", t("Não informado")
         else:
             fundo, borda, cor = "#FEF3C7", "#FCD34D", "#92400E"
             texto = pedigree.ROTULO_ESTADO.get(no.get("estado"), "")
@@ -66,7 +66,7 @@ def _celula(no, largura: int, on_abrir) -> ft.Control:
         )
 
     ave = no["ave"]
-    cor = SEXO_CORES.get(ave.get("sexo"), "#9CA3AF")
+    cor = SEXO_CORES.get(ave.get("sexo"), "#A1A1AA")
     textos = [
         ft.Text(
             domain.anilha(ave),
@@ -86,7 +86,7 @@ def _celula(no, largura: int, on_abrir) -> ft.Control:
         height=48,
         border_radius=10,
         bgcolor=COLOR_WHITE,
-        border=ft.border.all(1, "#E5E7EB"),
+        border=ft.border.all(1, "#E4E4E7"),
         ink=bool(on_abrir),
         on_click=(lambda e, ave_id=ave["id"]: on_abrir(ave_id)) if on_abrir else None,
         tooltip=t("Ver a ficha") if on_abrir else None,
@@ -118,13 +118,13 @@ def _tabela(niveis: list, largura: int, on_abrir) -> ft.Control:
         linhas.append(
             ft.Container(
                 padding=ft.padding.symmetric(vertical=8),
-                border=(None if indice == len(niveis) - 1 else ft.border.only(bottom=ft.BorderSide(1, "#F3F4F6"))),
+                border=(None if indice == len(niveis) - 1 else ft.border.only(bottom=ft.BorderSide(1, "#F4F4F5"))),
                 content=ft.Row(
                     [
                         ft.Column(
                             [
                                 ft.Text(t("{a0}ª geração", a0=indice + 1), size=10.5, color=COLOR_TEXT_LIGHT),
-                                ft.Text(titulo, size=13.5, weight=ft.FontWeight.BOLD, color=COLOR_VIOLET),
+                                ft.Text(titulo, size=13.5, weight=ft.FontWeight.BOLD, color=COLOR_PRETO),
                             ],
                             spacing=1,
                             tight=True,
@@ -140,7 +140,7 @@ def _tabela(niveis: list, largura: int, on_abrir) -> ft.Control:
         width=cartao,
         bgcolor=COLOR_WHITE,
         border_radius=16,
-        border=ft.border.all(1, "#E5E7EB"),
+        border=ft.border.all(1, "#E4E4E7"),
         padding=ft.padding.all(10),
         content=ft.Column(linhas, spacing=0),
     )
@@ -152,12 +152,12 @@ def _botao_icone(icone, rotulo: str, ao_tocar) -> ft.Control:
         height=34,
         border_radius=10,
         bgcolor=COLOR_WHITE,
-        border=ft.border.all(1, "#E5E7EB"),
+        border=ft.border.all(1, "#E4E4E7"),
         ink=True,
         on_click=ao_tocar,
         tooltip=rotulo,
         alignment=ft.alignment.center,
-        content=ft.Icon(icone, size=20, color=COLOR_VIOLET),
+        content=ft.Icon(icone, size=20, color=COLOR_PRETO),
     )
 
 
@@ -198,13 +198,14 @@ def ConsultaScreen(
         hint_text=t("Buscar pela anilha ou pelo nome"),
         value=domain.anilha(ave_inicial) if ave_inicial else "",
         prefix_icon=ft.Icons.SEARCH,
-        border=ft.border.all(1, "#4B5563"),
+        border=ft.border.all(1, "#3F3F46"),
         border_radius=12,
-        bgcolor="#374151",
-        focused_border_color=COLOR_VIOLET,
+        # A busca fica no cabeçalho preto: o foco e o cursor são brancos.
+        bgcolor="#27272A",
+        focused_border_color=COLOR_WHITE,
         content_padding=ft.padding.symmetric(horizontal=14, vertical=6),
         text_style=ft.TextStyle(color=COLOR_WHITE, size=14),
-        cursor_color=COLOR_VIOLET,
+        cursor_color=COLOR_WHITE,
         autocorrect=False,
     )
     # Aberta por cima da ficha, traz a seta de voltar no lugar da inicial.

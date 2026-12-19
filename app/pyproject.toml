@@ -11,8 +11,8 @@ company = "AppFLY"
 copyright = "Copyright (C) 2026 AppFLY"
 
 [tool.flet.android]
-# Fundo do ícone adaptativo: acompanha o violeta da marca.
-adaptive_icon_background = "#7C3AED"
+# Fundo do ícone adaptativo: o cinza grafite da marca, o mesmo do emblema.
+adaptive_icon_background = "#262626"
 
 [tool.flet.android.permission]
 "android.permission.USE_BIOMETRIC" = true

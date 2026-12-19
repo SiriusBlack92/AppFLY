@@ -17,13 +17,14 @@
 import flet as ft
 from components.form import BotaoPrimario, cartao, confirmar_acao, linha_dado, rodar_acao, tela_fluxo, titulo_cartao
 from components.loading import snack_success
-from config import COLOR_ERROR, COLOR_TEXT, COLOR_TEXT_LIGHT, COLOR_VIOLET, COLOR_WHITE
+from config import COLOR_ERROR, COLOR_PRETO, COLOR_TEXT, COLOR_TEXT_LIGHT, COLOR_WHITE
 from services import domain
 from services.i18n import t
 
-_COR_FIO = "#E5E7EB"
-_COR_FIO_FEITO = "#C4B5FD"
-_COR_PONTO_VAZIO = "#D1D5DB"
+_COR_FIO = "#E4E4E7"
+# Fio entre dois degraus feitos: cinza médio, bem mais escuro que o fio do que ainda não aconteceu.
+_COR_FIO_FEITO = "#A1A1AA"
+_COR_PONTO_VAZIO = "#D4D4D8"
 
 
 def _etapa_da_linha(etapa: dict, proxima_feita: bool, ultima: bool) -> ft.Row:
@@ -33,8 +34,8 @@ def _etapa_da_linha(etapa: dict, proxima_feita: bool, ultima: bool) -> ft.Row:
         width=14,
         height=14,
         border_radius=7,
-        bgcolor=COLOR_VIOLET if feita else COLOR_WHITE,
-        border=ft.border.all(2, COLOR_VIOLET if feita else _COR_PONTO_VAZIO),
+        bgcolor=COLOR_PRETO if feita else COLOR_WHITE,
+        border=ft.border.all(2, COLOR_PRETO if feita else _COR_PONTO_VAZIO),
     )
     fio = ft.Container(
         width=2, height=0 if ultima else 30, bgcolor=_COR_FIO_FEITO if feita and proxima_feita else _COR_FIO
@@ -49,7 +50,7 @@ def _etapa_da_linha(etapa: dict, proxima_feita: bool, ultima: bool) -> ft.Row:
             weight=ft.FontWeight.W_600 if feita else ft.FontWeight.NORMAL,
             color=COLOR_TEXT if feita else COLOR_TEXT_LIGHT,
         ),
-        ft.Text(quando, size=12.5, color=COLOR_VIOLET if feita else "#9CA3AF"),
+        ft.Text(quando, size=12.5, color=COLOR_PRETO if feita else "#A1A1AA"),
     ]
     if etapa["detalhe"]:
         textos.append(ft.Text(etapa["detalhe"], size=12, color=COLOR_TEXT_LIGHT))
@@ -75,19 +76,19 @@ def _linha_do_tempo(acasalamento: dict, filhos: int) -> ft.Column:
 
 
 def _botao_contorno(texto: str, icone, ao_tocar, largura: int = 280) -> ft.Container:
-    """Botão com contorno violeta (o mesmo da ficha da ave)."""
+    """Botão com contorno preto (o mesmo da ficha da ave)."""
     return ft.Container(
         width=largura,
         height=46,
         border_radius=ft.border_radius.all(14),
         bgcolor=COLOR_WHITE,
-        border=ft.border.all(1.2, COLOR_VIOLET),
+        border=ft.border.all(1.2, COLOR_PRETO),
         ink=True,
         on_click=ao_tocar,
         content=ft.Row(
             [
-                ft.Icon(icone, size=19, color=COLOR_VIOLET),
-                ft.Text(texto, size=14, weight=ft.FontWeight.W_700, color=COLOR_VIOLET),
+                ft.Icon(icone, size=19, color=COLOR_PRETO),
+                ft.Text(texto, size=14, weight=ft.FontWeight.W_700, color=COLOR_PRETO),
             ],
             alignment=ft.MainAxisAlignment.CENTER,
             spacing=8,
@@ -192,8 +193,12 @@ def MatingDetailScreen(
 
     blocos += [
         ft.Container(height=4),
+        # Fora dos cartões, sobre o fundo escuro: o botão leva o contorno claro.
         ft.Container(
-            width=340, content=BotaoPrimario(t("Editar acasalamento"), lambda e: on_editar(acasalamento)).controle
+            width=340,
+            content=BotaoPrimario(
+                t("Editar acasalamento"), lambda e: on_editar(acasalamento), sobre_escuro=True
+            ).controle,
         ),
         ft.Container(height=4),
         ft.TextButton(t("Excluir acasalamento"), style=ft.ButtonStyle(color=COLOR_ERROR), on_click=_excluir),

@@ -14,9 +14,9 @@ import flet as ft
 from config import (
     COLOR_BG,
     COLOR_ERROR,
+    COLOR_PRETO,
     COLOR_TEXT,
     COLOR_TEXT_LIGHT,
-    COLOR_VIOLET,
     COLOR_WHITE,
     SEXO_CORES,
     SEXO_ROTULOS,
@@ -60,8 +60,8 @@ class Escolha:
     def _estilizar(self):
         for pilula, chave in self._pils:
             ligada = chave == self.valor
-            pilula.bgcolor = COLOR_VIOLET if ligada else COLOR_WHITE
-            pilula.border = ft.border.all(1.2, COLOR_VIOLET) if ligada else ft.border.all(1, "#E5E7EB")
+            pilula.bgcolor = COLOR_PRETO if ligada else COLOR_WHITE
+            pilula.border = ft.border.all(1.2, COLOR_PRETO) if ligada else ft.border.all(1, "#E4E4E7")
             pilula.content.color = COLOR_WHITE if ligada else COLOR_TEXT
 
     def _toque(self, chave):
@@ -104,7 +104,7 @@ class _Casca:
             conteudo.controls[1].controls.insert(0, ft.Icon(icone, size=20, color=COLOR_TEXT_LIGHT))
         self._casca = ft.Container(
             bgcolor=COLOR_BG,
-            border=ft.border.all(1, "#E5E7EB"),
+            border=ft.border.all(1, "#E4E4E7"),
             border_radius=ft.border_radius.all(12),
             padding=ft.padding.symmetric(horizontal=14, vertical=10),
             content=conteudo,
@@ -123,7 +123,7 @@ class _Casca:
     def error(self, mensagem):
         self._erro.value = mensagem or ""
         self._erro.visible = bool(mensagem)
-        self._casca.border = ft.border.all(1.2, COLOR_ERROR if mensagem else "#E5E7EB")
+        self._casca.border = ft.border.all(1.2, COLOR_ERROR if mensagem else "#E4E4E7")
 
 
 class CampoData(_Casca):
@@ -136,7 +136,7 @@ class CampoData(_Casca):
         self.valor = valor or ""
         self._ao_alterar = ao_alterar
         self._titulo = titulo
-        self._texto_icone = ft.Icon(ft.Icons.CALENDAR_MONTH, size=20, color=COLOR_VIOLET)
+        self._texto_icone = ft.Icon(ft.Icons.CALENDAR_MONTH, size=20, color=COLOR_PRETO)
         self._casca.content.controls[1].controls.append(self._texto_icone)
         self._casca.on_click = self.abrir
         self._casca.ink = True
@@ -260,11 +260,11 @@ def escolher_ano(page: ft.Page, titulo: str, anos, atual: int, ao_escolher) -> N
         ft.Container(
             ink=True,
             border_radius=10,
-            bgcolor=COLOR_BG if ano != atual else "#EDE9FE",
+            bgcolor=COLOR_BG if ano != atual else "#E4E4E7",
             padding=ft.padding.symmetric(horizontal=14, vertical=4),
             on_click=_escolher(ano),
             content=ft.Text(
-                str(ano), size=15, weight=ft.FontWeight.W_600, color=COLOR_VIOLET if ano == atual else COLOR_TEXT
+                str(ano), size=15, weight=ft.FontWeight.W_600, color=COLOR_PRETO if ano == atual else COLOR_TEXT
             ),
         )
         for ano in anos
@@ -294,8 +294,8 @@ def escolher_ave(page: ft.Page, titulo: str, aves: list, ao_escolher, sexo: str 
         prefix_icon=ft.Icons.SEARCH,
         border_radius=12,
         bgcolor=COLOR_BG,
-        border_color="#E5E7EB",
-        focused_border_color=COLOR_VIOLET,
+        border_color="#E4E4E7",
+        focused_border_color=COLOR_PRETO,
         content_padding=ft.padding.symmetric(horizontal=14, vertical=10),
         autofocus=True,
     )
@@ -306,7 +306,7 @@ def escolher_ave(page: ft.Page, titulo: str, aves: list, ao_escolher, sexo: str 
             page.close(dlg_holder["dlg"])
 
     def _item(ave):
-        cor = SEXO_CORES.get(ave.get("sexo"), "#9CA3AF")
+        cor = SEXO_CORES.get(ave.get("sexo"), "#A1A1AA")
         return ft.Container(
             ink=True,
             border_radius=10,

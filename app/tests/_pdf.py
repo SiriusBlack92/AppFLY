@@ -3,8 +3,8 @@
 # ------------------------------------------------------------
 # O PDF do app sai com o conteúdo comprimido (padrão do fpdf2). Aqui
 # ele é descomprimido e lido como um leitor faria: devolve os textos,
-# na ordem, e a posição de cada um na página — para conferir que nada
-# saiu da página nem se sobrepôs.
+# na ordem, a posição de cada um na página e as cores pedidas — para
+# conferir que nada saiu da página nem se sobrepôs, e que a paleta é a da marca.
 # ============================================================
 import re
 import zlib
@@ -63,3 +63,15 @@ def caixas(pdf: bytes) -> list:
                 )
             )
     return saida
+
+
+_COR = re.compile(r"([0-9.]+) ([0-9.]+) ([0-9.]+) (?:rg|RG)")
+
+
+def cores(pdf: bytes) -> set:
+    """Os (r, g, b), de 0 a 255, que o PDF pede: ``rg`` pinta fundo e texto, ``RG`` traça as linhas."""
+    achadas = set()
+    for fluxo in conteudos(pdf):
+        for r, g, b in _COR.findall(fluxo.decode("latin-1")):
+            achadas.add(tuple(round(float(canal) * 255) for canal in (r, g, b)))
+    return achadas

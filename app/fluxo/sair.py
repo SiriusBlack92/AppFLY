@@ -44,7 +44,7 @@ def montar(ctx):
         if not pendentes:
             ctx._sair()
             return
-        acoes = [(t("Cancelar"), "#E5E7EB", None), (t("Sair"), COLOR_ERROR, lambda: ctx._sair())]
+        acoes = [(t("Cancelar"), "#E4E4E7", None), (t("Sair"), COLOR_ERROR, lambda: ctx._sair())]
         if app_state.snapshot()["online"]:
             acoes.insert(1, (t("Sincronizar e sair"), COLOR_SNACK_SUCCESS, _sincronizar_e_sair))
         confirmar_acao(
@@ -81,8 +81,8 @@ def montar(ctx):
             can_reveal_password=True,
             error=erro_senha or None,
             bgcolor=COLOR_SURFACE_LIGHT,
-            border_color="#4B5563",
-            focused_border_color="#A78BFA",
+            border_color="#3F3F46",
+            focused_border_color="#D4D4D8",
             text_style=ft.TextStyle(color=COLOR_TEXT_ON_DARK),
             border_radius=12,
             content_padding=ft.padding.symmetric(horizontal=14, vertical=14),
@@ -151,7 +151,7 @@ def montar(ctx):
                             "aparelhos. Os dados deste aparelho também são removidos. Não tem como desfazer.",
                         ),
                         size=13.5,
-                        color="#E5E7EB",
+                        color="#E4E4E7",
                     ),
                     f_senha,
                 ],
@@ -159,7 +159,7 @@ def montar(ctx):
                 tight=True,
             ),
             actions=[
-                ft.TextButton(t("Cancelar"), style=ft.ButtonStyle(color="#E5E7EB"), on_click=lambda e: _fechar()),
+                ft.TextButton(t("Cancelar"), style=ft.ButtonStyle(color="#E4E4E7"), on_click=lambda e: _fechar()),
                 ft.TextButton(t("Excluir conta e dados"), style=ft.ButtonStyle(color=COLOR_ERROR), on_click=_excluir),
             ],
         )

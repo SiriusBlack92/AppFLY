@@ -1,5 +1,5 @@
 # ============================================================
-# config.py — Identidade Visual Spectrum (AppFLY)
+# config.py — Identidade visual do AppFLY
 # ============================================================
 
 # ------------------------------------------------------------
@@ -21,33 +21,36 @@ APP_SUBTITLE = "Controle de Plantel"
 APP_VERSION = "0.1.0"
 
 # ============================================================
-# PALETA DE CORES SPECTRUM (Identidade Visual do Sistema Web)
+# PALETA DO APPFLY: preto, branco e cinza, com cor só onde ela significa algo
 # ============================================================
-# Cores de Marca (Spectrum)
-COLOR_VIOLET = "#7C3AED"  # Violeta Principal
+# A mesma paleta do site (PlataformaFLY/frontend/src/styles/tokens.css): uma
+# família só de neutros, sem tom azulado. O destaque é o preto sobre o fundo
+# claro e o branco sobre o fundo escuro (cabeçalho, diálogos, telas de conta).
+# As cores ficam para o que significa alguma coisa: situação (verde, âmbar,
+# vermelho, azul) e sexo.
+
+# Cores de Marca
+COLOR_PRETO = "#09090B"  # o destaque da marca: botões, links, foco, ícones sobre fundo claro
 COLOR_BLUE = "#2563EB"  # Azul Royal
 
 # Superfícies e Fundo
-COLOR_SURFACE = "#1F2937"  # Grafite Escuro (Sidebar/Header)
-COLOR_SURFACE_LIGHT = "#374151"  # Grafite Médio
-COLOR_BG = "#F3F4F6"  # Fundo da Página (Cinza Claro Canvas)
-COLOR_WHITE = "#FFFFFF"  # Fundo de Cards
+COLOR_SURFACE = "#09090B"  # Preto profundo (cabeçalho, fundo das telas de conta, diálogos)
+COLOR_SURFACE_LIGHT = "#27272A"  # Carvão (campos e ladrilhos dentro do escuro)
+COLOR_BG = "#F6F6F7"  # Fundo da Página
+COLOR_WHITE = "#FFFFFF"  # Fundo de cartões; e o destaque sobre o fundo escuro
 
 # Textos
-COLOR_TEXT = "#111827"  # Texto Principal
-COLOR_TEXT_SOFT = "#374151"  # Texto Secundário
-COLOR_TEXT_LIGHT = "#6B7280"  # Muted / Legendas
-COLOR_TEXT_ON_DARK = "#F3F4F6"  # Texto claro sobre superfícies escuras (cabeçalho, modais)
+COLOR_TEXT = "#09090B"  # Texto Principal
+COLOR_TEXT_SOFT = "#3F3F46"  # Texto Secundário
+COLOR_TEXT_LIGHT = "#71717A"  # Muted / Legendas
+COLOR_TEXT_ON_DARK = "#FFFFFF"  # Texto claro sobre superfícies escuras (cabeçalho, modais)
+COLOR_TEXT_ON_DARK_SOFT = "#A1A1AA"  # texto de apoio sobre o escuro (situação, legendas)
 
 # Cores Principais de Ação
-COLOR_PRIMARY = "#6366F1"  # Roxo/Índigo Spectrum
+COLOR_PRIMARY = "#09090B"  # a semente do tema Material (caixas de seleção, calendário, seleção de texto)
 COLOR_SUCCESS = "#10B981"  # Verde Esmeralda
 COLOR_WARNING = "#F59E0B"  # Amarelo Amber
 COLOR_ERROR = "#EF4444"  # Vermelho Coral
-
-# Gradiente da marca (botão primário, avatar, desbloqueio): violeta → azul,
-# sempre na mesma diagonal. Uma definição só, para a identidade não divergir.
-COLOR_GRADIENT = [COLOR_VIOLET, COLOR_BLUE]
 
 # Cores dos avisos (SnackBar): verde/vermelho Material, mais sóbrios que o
 # esmeralda/coral da paleta. É a aparência que o criador já reconhece como
@@ -82,7 +85,7 @@ SEXO_ROTULOS = _rotulos(
 SEXO_CORES = {
     "M": COLOR_BLUE,
     "F": "#DB2777",
-    "": "#9CA3AF",
+    "": "#A1A1AA",
 }
 
 ENTRADA_ROTULOS = _rotulos(

@@ -9,7 +9,7 @@
 # ============================================================
 import flet as ft
 from components.form import aviso, cartao, rodar_acao, tela_fluxo, titulo_cartao
-from config import COLOR_ERROR, COLOR_TEXT, COLOR_TEXT_LIGHT, COLOR_VIOLET
+from config import COLOR_ERROR, COLOR_PRETO, COLOR_TEXT, COLOR_TEXT_LIGHT
 from services import domain
 from services.i18n import Rotulos, t
 
@@ -144,7 +144,7 @@ def SubstituidosScreen(page: ft.Page, itens: list, obter_ave, on_restaurar, on_d
                             [
                                 ft.TextButton(
                                     t("Restaurar esta versão"),
-                                    style=ft.ButtonStyle(color=COLOR_VIOLET),
+                                    style=ft.ButtonStyle(color=COLOR_PRETO),
                                     on_click=_fazer(on_restaurar, indice),
                                 ),
                                 ft.TextButton(

@@ -22,7 +22,7 @@ from components.form import (
     titulo_cartao,
 )
 from components.loading import snack_success
-from config import COLOR_VIOLET
+from config import COLOR_WHITE
 from services.i18n import t
 
 
@@ -109,8 +109,9 @@ def RecoverScreen(page: ft.Page, on_pedir, on_redefinir, on_voltar, email_inicia
     passo_envio.controls = [*titulo_cartao(t("Qual é o seu e-mail?")), f_email, botao_pedir.controle]
     passo_codigo.controls = [*titulo_codigo, f_codigo, f_nova, f_confirma, botao_salvar.controle]
 
+    # Fora do cartão, sobre o fundo escuro: o destaque é o cinza claro.
     trocar = ft.TextButton(
-        t("Usar outro e-mail"), style=ft.ButtonStyle(color=COLOR_VIOLET), on_click=lambda e: on_voltar()
+        t("Usar outro e-mail"), style=ft.ButtonStyle(color=COLOR_WHITE), on_click=lambda e: on_voltar()
     )
 
     return tela_fluxo(

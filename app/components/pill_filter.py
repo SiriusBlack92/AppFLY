@@ -1,12 +1,12 @@
 # ============================================================
 # components/pill_filter.py — Filtros em pílula (padrão Spectrum)
 # ------------------------------------------------------------
-# Pílula ativa: preenchida de violeta com sombra; inativa: branca com
+# Pílula ativa: preenchida de preto com sombra; inativa: branca com
 # borda. A linha rola na horizontal (cabe mais filtros que a largura
 # do celular).
 # ============================================================
 import flet as ft
-from config import COLOR_TEXT_SOFT, COLOR_VIOLET, COLOR_WHITE
+from config import COLOR_PRETO, COLOR_TEXT_SOFT, COLOR_WHITE
 
 
 def filtros_pill(itens, ativo: str, ao_escolher):
@@ -20,10 +20,10 @@ def filtros_pill(itens, ativo: str, ao_escolher):
 
     def _estilo(btn, chave):
         ligada = chave == estado["ativo"]
-        btn.bgcolor = COLOR_VIOLET if ligada else COLOR_WHITE
-        btn.border = ft.border.all(1.2, COLOR_VIOLET) if ligada else ft.border.all(1, "#E5E7EB")
+        btn.bgcolor = COLOR_PRETO if ligada else COLOR_WHITE
+        btn.border = ft.border.all(1.2, COLOR_PRETO) if ligada else ft.border.all(1, "#E4E4E7")
         btn.content.color = COLOR_WHITE if ligada else COLOR_TEXT_SOFT
-        btn.shadow = ft.BoxShadow(blur_radius=10, color="#317C3AED") if ligada else None
+        btn.shadow = ft.BoxShadow(blur_radius=10, color="#3109090B") if ligada else None
 
     def selecionar(chave):
         estado["ativo"] = chave

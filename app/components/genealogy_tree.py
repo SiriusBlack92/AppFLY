@@ -13,7 +13,7 @@
 # de montar a árvore: a janela desce até a ave ficar no meio dela.
 # ============================================================
 import flet as ft
-from config import COLOR_TEXT, COLOR_TEXT_LIGHT, COLOR_VIOLET, SEXO_CORES
+from config import COLOR_PRETO, COLOR_TEXT, COLOR_TEXT_LIGHT, SEXO_CORES
 from services import diagnostico, domain, pedigree
 from services.i18n import t
 
@@ -22,8 +22,8 @@ ALTURA_NO = 52
 ESPACO_X = 30
 ESPACO_Y = 10
 MARGEM = 60  # até onde a janela passa da borda do desenho
-COR_LIGACAO = "#CBD5E1"
-COR_FUNDO = "#F8FAFC"
+COR_LIGACAO = "#D4D4D8"
+COR_FUNDO = "#FAFAFA"
 ESCALA_MINIMA = 0.5
 ESCALA_MAXIMA = 2.5
 
@@ -54,7 +54,7 @@ def _no(item: dict, on_abrir) -> ft.Control:
             ),
         )
 
-    cor = SEXO_CORES.get(ave.get("sexo"), "#9CA3AF")
+    cor = SEXO_CORES.get(ave.get("sexo"), "#A1A1AA")
     consultada = item["nivel"] == 0
     textos = [
         ft.Text(
@@ -80,8 +80,8 @@ def _no(item: dict, on_abrir) -> ft.Control:
         left=esquerda,
         top=topo,
         border_radius=10,
-        bgcolor="#F5F3FF" if consultada else ft.Colors.WHITE,
-        border=(ft.border.all(1.4, COLOR_VIOLET) if consultada else ft.border.all(1, "#E5E7EB")),
+        bgcolor="#F4F4F5" if consultada else ft.Colors.WHITE,
+        border=(ft.border.all(1.4, COLOR_PRETO) if consultada else ft.border.all(1, "#E4E4E7")),
         ink=bool(on_abrir),
         on_click=(lambda e, ave=ave: on_abrir(ave["id"])) if on_abrir else None,
         tooltip=t("Ver a ficha") if on_abrir else None,
@@ -161,7 +161,7 @@ class ArvoreGenealogica:
             height=altura,
             border_radius=16,
             bgcolor=COR_FUNDO,
-            border=ft.border.all(1, "#E5E7EB"),
+            border=ft.border.all(1, "#E4E4E7"),
             clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
             content=self.viewer,
         )

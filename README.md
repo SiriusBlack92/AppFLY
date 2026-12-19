@@ -221,7 +221,7 @@ AppFLY/
     ├── fluxo/       # o que era tudo dentro do main(): conta, navegação, telas,
     │                # sincronização, escritas do plantel e sair — cada um monta
     │                # suas funções sobre o mesmo estado (`ctx`)
-    ├── config.py    # versão, URLs, paleta Spectrum, rótulos do domínio
+    ├── config.py    # versão, URLs, paleta do app (preto, branco e cinza), rótulos do domínio
     ├── components/
     │   ├── shell.py             # cabeçalho padrão, barra inferior e diálogo Conta
     │   ├── form.py              # botões, cartões de formulário, rodar ação em thread

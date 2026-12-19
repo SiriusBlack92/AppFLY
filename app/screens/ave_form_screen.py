@@ -23,7 +23,7 @@ from components.form import (
 )
 from components.loading import snack_success
 from components.pickers import CampoAve, CampoData, Escolha
-from config import COLOR_ERROR, COLOR_TEXT_LIGHT, COLOR_VIOLET, ENTRADA_ROTULOS, SAIDA_ROTULOS, SEXO_ROTULOS
+from config import COLOR_ERROR, COLOR_TEXT_LIGHT, ENTRADA_ROTULOS, SAIDA_ROTULOS, SEXO_ROTULOS
 from services import domain
 from services.i18n import t
 
@@ -181,7 +181,7 @@ def AveFormScreen(page: ft.Page, ave, store, ano: int, on_salvar, on_excluir, on
             leitura_falhou(err, "conferir a exclusão da ave")
             motivo = ""
         if motivo:
-            confirmar_acao(page, t("Não é possível excluir esta ave"), motivo, [(t("Entendi"), COLOR_VIOLET, None)])
+            confirmar_acao(page, t("Não é possível excluir esta ave"), motivo, [(t("Entendi"), "#E4E4E7", None)])
             return
 
         def _pronto(_):

@@ -18,20 +18,20 @@ import flet as ft
 from components import shell
 from components.bird_card import bird_card
 from components.form import BotaoPrimario, acompanhar, aviso, link, secao_titulo, vazio
-from config import COLOR_BG, COLOR_SURFACE, COLOR_TEXT, COLOR_VIOLET, COLOR_WHITE
+from config import COLOR_BG, COLOR_PRETO, COLOR_SURFACE, COLOR_TEXT, COLOR_WHITE
 from services import app_state, domain
 from services.i18n import t
 
 ANO_MINIMO = 1990
 
 
-def _stat_card(valor: ft.Text, rotulo, icone, cor: str) -> ft.Container:
-    """Cartão de total no cabeçalho grafite (mesmo estilo do app modelo)."""
-    rotulo = rotulo if isinstance(rotulo, ft.Text) else ft.Text(rotulo, size=10, color="#9CA3AF")
+def _stat_card(valor: ft.Text, rotulo, icone, cor: str, cor_icone: str = "white") -> ft.Container:
+    """Cartão de total no cabeçalho preto (mesmo estilo do app modelo)."""
+    rotulo = rotulo if isinstance(rotulo, ft.Text) else ft.Text(rotulo, size=10, color="#A1A1AA")
     return ft.Container(
         expand=True,
         border_radius=10,
-        bgcolor="#374151",
+        bgcolor="#27272A",
         padding=ft.padding.symmetric(vertical=6, horizontal=8),
         content=ft.Row(
             controls=[
@@ -40,7 +40,7 @@ def _stat_card(valor: ft.Text, rotulo, icone, cor: str) -> ft.Container:
                     height=24,
                     border_radius=7,
                     bgcolor=cor,
-                    content=ft.Icon(icone, color="white", size=13),
+                    content=ft.Icon(icone, color=cor_icone, size=13),
                     alignment=ft.alignment.center,
                 ),
                 ft.Column(controls=[valor, rotulo], spacing=0),
@@ -61,12 +61,13 @@ def HomeScreen(
 
     t_plantel, t_machos, t_femeas = _texto("total"), _texto("m"), _texto("f")
     t_filhotes, t_fm, t_ff = _texto("total"), _texto("m"), _texto("f")
-    rotulo_filhotes = ft.Text(t("Filhotes {a0}", a0=estado["ano"]), size=10, color="#9CA3AF")
+    rotulo_filhotes = ft.Text(t("Filhotes {a0}", a0=estado["ano"]), size=10, color="#A1A1AA")
 
     faixa_1 = ft.Row(
         spacing=8,
         controls=[
-            _stat_card(t_plantel, t("No plantel"), ft.Icons.PETS, COLOR_VIOLET),
+            # O total do plantel fica no cabeçalho preto: quadrado branco, com o ícone em preto.
+            _stat_card(t_plantel, t("No plantel"), ft.Icons.PETS, COLOR_WHITE, cor_icone=COLOR_PRETO),
             _stat_card(t_machos, t("Machos"), ft.Icons.MALE, "#2563EB"),
             _stat_card(t_femeas, t("Fêmeas"), ft.Icons.FEMALE, "#DB2777"),
         ],
@@ -103,14 +104,14 @@ def HomeScreen(
             ft.Container(
                 ink=True,
                 border_radius=10,
-                bgcolor="#F3F4F6" if ano != estado["ano"] else "#EDE9FE",
+                bgcolor="#F4F4F5" if ano != estado["ano"] else "#E4E4E7",
                 padding=ft.padding.symmetric(horizontal=14, vertical=4),
                 on_click=_escolher(ano),
                 content=ft.Text(
                     str(ano),
                     size=15,
                     weight=ft.FontWeight.W_600,
-                    color=COLOR_VIOLET if ano == estado["ano"] else COLOR_TEXT,
+                    color=COLOR_PRETO if ano == estado["ano"] else COLOR_TEXT,
                 ),
             )
             for ano in range(hoje.year, ANO_MINIMO - 1, -1)
@@ -141,13 +142,13 @@ def HomeScreen(
             border_radius=10,
             ink=True,
             on_click=ao_tocar,
-            content=ft.Icon(icone, color="#D1D5DB", size=22),
+            content=ft.Icon(icone, color="#D4D4D8", size=22),
             alignment=ft.alignment.center,
         )
 
     seletor_ano = ft.Row(
         controls=[
-            ft.Text(t("Filhotes nascidos em"), size=12.5, color="#9CA3AF"),
+            ft.Text(t("Filhotes nascidos em"), size=12.5, color="#A1A1AA"),
             _seta(ft.Icons.CHEVRON_LEFT, _ano(-1)),
             ft.Container(
                 ink=True,
@@ -238,11 +239,11 @@ def HomeScreen(
                     height=50,
                     border_radius=14,
                     ink=True,
-                    border=ft.border.all(1.2, COLOR_VIOLET),
+                    border=ft.border.all(1.2, COLOR_PRETO),
                     bgcolor=COLOR_WHITE,
                     tooltip=t("Novo acasalamento"),
                     on_click=lambda e: on_novo_acasalamento(),
-                    content=ft.Icon(ft.Icons.FAVORITE_BORDER, color=COLOR_VIOLET, size=22),
+                    content=ft.Icon(ft.Icons.FAVORITE_BORDER, color=COLOR_PRETO, size=22),
                     alignment=ft.alignment.center,
                 )
             )
@@ -252,11 +253,11 @@ def HomeScreen(
                 height=50,
                 border_radius=14,
                 ink=True,
-                border=ft.border.all(1.2, COLOR_VIOLET),
+                border=ft.border.all(1.2, COLOR_PRETO),
                 bgcolor=COLOR_WHITE,
                 tooltip=t("Ver todas as aves"),
                 on_click=lambda e: on_ver_aves(),
-                content=ft.Icon(ft.Icons.PETS_OUTLINED, color=COLOR_VIOLET, size=22),
+                content=ft.Icon(ft.Icons.PETS_OUTLINED, color=COLOR_PRETO, size=22),
                 alignment=ft.alignment.center,
             )
         )

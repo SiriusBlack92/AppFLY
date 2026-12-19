@@ -45,7 +45,7 @@ def montar(ctx):
             leitura_falhou(err, "conferir a exclusão da ave")
             motivo = ""
         if motivo:
-            confirmar_acao(ctx.page, t("Não é possível excluir esta ave"), motivo, [(t("Entendi"), "#E5E7EB", None)])
+            confirmar_acao(ctx.page, t("Não é possível excluir esta ave"), motivo, [(t("Entendi"), "#E4E4E7", None)])
             return
 
         def _pronto(_):
@@ -60,7 +60,7 @@ def montar(ctx):
                 "registrar a saída: o histórico dela fica guardado.",
             ),
             [
-                (t("Cancelar"), "#E5E7EB", None),
+                (t("Cancelar"), "#E4E4E7", None),
                 (
                     t("Excluir ave"),
                     COLOR_ERROR,

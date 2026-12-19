@@ -10,14 +10,14 @@ import time
 import flet as ft
 from config import (
     COLOR_ERROR,
-    COLOR_GRADIENT,
+    COLOR_PRETO,
     COLOR_SNACK_ERROR,
     COLOR_SUCCESS,
     COLOR_SURFACE,
     COLOR_SURFACE_LIGHT,
     COLOR_TEXT_LIGHT,
     COLOR_TEXT_ON_DARK,
-    COLOR_VIOLET,
+    COLOR_TEXT_ON_DARK_SOFT,
     COLOR_WHITE,
     COOKIES_URL,
     PRIVACY_URL,
@@ -134,18 +134,15 @@ def _nome_do_criador() -> str:
 
 
 def _avatar_box() -> ft.Container:
-    """Quadrado gradiente com a inicial do criador (não há foto de conta)."""
+    """Quadrado branco com a inicial do criador (não há foto de conta)."""
     return ft.Container(
         width=36,
         height=36,
         border_radius=10,
-        gradient=ft.LinearGradient(
-            begin=ft.alignment.top_left,
-            end=ft.alignment.bottom_right,
-            colors=COLOR_GRADIENT,
-        ),
+        # Sobre o preto do cabeçalho o destaque é o branco: é ele quem marca a inicial.
+        bgcolor=COLOR_WHITE,
         content=ft.Text(
-            (DISPLAY_NAME["nome"] or "C")[:1].upper(), size=17, weight=ft.FontWeight.BOLD, color=COLOR_WHITE
+            (DISPLAY_NAME["nome"] or "C")[:1].upper(), size=17, weight=ft.FontWeight.BOLD, color=COLOR_PRETO
         ),
         alignment=ft.alignment.center,
     )
@@ -164,7 +161,10 @@ def app_header(page: ft.Page, subtitle_content=None, on_voltar=None):
         width=8, height=8, border_radius=4, bgcolor=COLOR_SUCCESS if status["online"] else COLOR_ERROR
     )
     status_label = ft.Text(
-        status_text(status["online"], status["pending"]), size=12, weight=ft.FontWeight.W_600, color="#9CA3AF"
+        status_text(status["online"], status["pending"]),
+        size=12,
+        weight=ft.FontWeight.W_600,
+        color=COLOR_TEXT_ON_DARK_SOFT,
     )
 
     # registra para o worker repintar quando a conectividade mudar
@@ -213,7 +213,7 @@ def app_header(page: ft.Page, subtitle_content=None, on_voltar=None):
 
 def section_header(page: ft.Page, title: str, subtitle: str = "", on_back=None):
     """Cabeçalho das telas empilhadas (cadastro, ficha): seta de voltar +
-    título, no mesmo grafite do cabeçalho padrão."""
+    título, no mesmo preto do cabeçalho padrão."""
     titulo = ft.Column(
         controls=[
             ft.Text(
@@ -226,7 +226,7 @@ def section_header(page: ft.Page, title: str, subtitle: str = "", on_back=None):
             ),
         ]
         + (
-            [ft.Text(subtitle, size=12, color="#9CA3AF", max_lines=1, overflow=ft.TextOverflow.ELLIPSIS)]
+            [ft.Text(subtitle, size=12, color="#A1A1AA", max_lines=1, overflow=ft.TextOverflow.ELLIPSIS)]
             if subtitle
             else []
         ),
@@ -338,14 +338,16 @@ def _status_line() -> ft.Text:
     if st["last_sync_at"]:
         hora = time.strftime(i18n.formato_de_hora_curta(), time.localtime(st["last_sync_at"]))
         texto += t(" · sincronizado {hora}", hora=hora)
-    return ft.Text(texto, size=12, color="#9CA3AF")
+    return ft.Text(texto, size=12, color=COLOR_TEXT_ON_DARK_SOFT)
 
 
 def _linha_bloqueio() -> ft.Container:
     """Liga/desliga pedir a digital ao abrir o app."""
     chave = ft.Switch(
         value=_extra["bloqueio"],
-        active_color=COLOR_VIOLET,
+        # No diálogo preto o preto sumiria: trilho branco, com o polegar preto.
+        active_color=COLOR_PRETO,
+        active_track_color=COLOR_WHITE,
         scale=0.85,
         on_change=lambda e: _conta["bloqueio"](bool(e.control.value)),
     )
@@ -353,7 +355,7 @@ def _linha_bloqueio() -> ft.Container:
         padding=ft.padding.symmetric(horizontal=12, vertical=6),
         content=ft.Row(
             [
-                ft.Icon(ft.Icons.FINGERPRINT, size=19, color="#C4B5FD"),
+                ft.Icon(ft.Icons.FINGERPRINT, size=19, color="#D4D4D8"),
                 ft.Text(
                     t(
                         "Pedir digital ao abrir",
@@ -393,7 +395,7 @@ def open_account(page: ft.Page):
 
     divisor = ft.Divider(height=1, color=COLOR_SURFACE_LIGHT)
     menu = [
-        ft.Text(shell_email(), size=12.5, color="#D1D5DB", max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
+        ft.Text(shell_email(), size=12.5, color="#D4D4D8", max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
         _status_line(),
         ft.Container(height=6),
         idioma.bandeiras_do_idioma(_escolher_idioma),
@@ -403,8 +405,8 @@ def open_account(page: ft.Page):
         menu.append(
             _conta_item(ft.Icons.MARK_EMAIL_UNREAD_OUTLINED, t("Verificar e-mail"), "#FCD34D", _disparar("verificar"))
         )
-    menu.append(_conta_item(ft.Icons.ACCOUNT_CIRCLE, t("Perfil do criador"), "#C4B5FD", _disparar("perfil")))
-    menu.append(_conta_item(ft.Icons.SYNC, t("Sincronizar agora"), "#C4B5FD", _disparar("sincronizar")))
+    menu.append(_conta_item(ft.Icons.ACCOUNT_CIRCLE, t("Perfil do criador"), "#D4D4D8", _disparar("perfil")))
+    menu.append(_conta_item(ft.Icons.SYNC, t("Sincronizar agora"), "#D4D4D8", _disparar("sincronizar")))
     if _extra["substituidos"] and _conta["substituidos"]:
         menu.append(
             _conta_item(
@@ -425,7 +427,7 @@ def open_account(page: ft.Page):
         )
     menu += [
         divisor,
-        _conta_item(ft.Icons.KEY, t("Alterar senha"), "#C4B5FD", _disparar("senha")),
+        _conta_item(ft.Icons.KEY, t("Alterar senha"), "#D4D4D8", _disparar("senha")),
     ]
     if _conta["diagnostico"]:
         from services import diagnostico
@@ -537,7 +539,7 @@ def bottom_nav(page: ft.Page, selected: int = 0):
 
     def _item(icon_off, icon_on, label, idx):
         ativo = idx == selected
-        cor = COLOR_VIOLET if ativo else COLOR_TEXT_LIGHT
+        cor = COLOR_PRETO if ativo else COLOR_TEXT_LIGHT
         return ft.Container(
             expand=True,
             ink=True,
@@ -556,7 +558,7 @@ def bottom_nav(page: ft.Page, selected: int = 0):
 
     barra = ft.Container(
         height=54,
-        bgcolor="#E5E7EB",
+        bgcolor="#E4E4E7",
         padding=ft.padding.symmetric(horizontal=4, vertical=4),
         content=ft.Row(
             controls=[_item(*it) for it in itens],
@@ -566,6 +568,6 @@ def bottom_nav(page: ft.Page, selected: int = 0):
 
     # respiro inferior: mantém os ícones fora dos botões do aparelho
     return ft.Column(
-        controls=[barra, ft.Container(height=46, bgcolor="#E5E7EB")],
+        controls=[barra, ft.Container(height=46, bgcolor="#E4E4E7")],
         spacing=0,
     )

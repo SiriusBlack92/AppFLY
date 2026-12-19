@@ -16,7 +16,7 @@ import flet as ft
 from components.form import BotaoPrimario, campo, cartao, link, rodar_acao, tela_fluxo, titulo_cartao
 from components.loading import snack_error, snack_success
 from components.pickers import Escolha
-from config import SEXO_ROTULOS
+from config import COLOR_WHITE, SEXO_ROTULOS
 from services import domain
 from services.i18n import t
 
@@ -38,7 +38,7 @@ def FilhotesScreen(page: ft.Page, acasalamento, store, on_salvar, on_voltar) -> 
                 ft.Text(
                     t("Este acasalamento não existe mais. Talvez tenha sido excluído ou alterado em outro aparelho."),
                     size=13.5,
-                    color="#111827",
+                    color="#09090B",
                 )
             ),
             on_voltar=on_voltar,
@@ -142,10 +142,13 @@ def FilhotesScreen(page: ft.Page, acasalamento, store, on_salvar, on_voltar) -> 
             page, botao, lambda: on_salvar(acasalamento["id"], _dados()), campos=campos_por_nome, ao_sucesso=_pronto
         )
 
-    botao = BotaoPrimario(t("Salvar filhotes"), _salvar)
+    # O botão e o link ficam fora do cartão, sobre o fundo escuro da ficha.
+    botao = BotaoPrimario(t("Salvar filhotes"), _salvar, sobre_escuro=True)
     adicionar = ft.Container(
         padding=ft.padding.symmetric(horizontal=16, vertical=8),
-        content=ft.Row([link(t("Adicionar filhote"), _adicionar)], alignment=ft.MainAxisAlignment.CENTER),
+        content=ft.Row(
+            [link(t("Adicionar filhote"), _adicionar, cor=COLOR_WHITE)], alignment=ft.MainAxisAlignment.CENTER
+        ),
     )
 
     macho = store.ave(acasalamento.get("macho_id") or "") if acasalamento.get("macho_id") else None
@@ -163,7 +166,7 @@ def FilhotesScreen(page: ft.Page, acasalamento, store, on_salvar, on_voltar) -> 
                     "pelo modelo do seu Perfil.",
                 ),
                 size=12.5,
-                color="#6B7280",
+                color="#71717A",
             ),
         ),
         linhas,

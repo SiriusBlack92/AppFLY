@@ -18,7 +18,7 @@ _AVISO = (
     "Confira antes de compartilhar. O relatório traz a tela, a ação e o "
     "erro — nunca a sua senha nem os dados do seu plantel."
 )
-_TOQUE_FORA = "#9CA3AF"  # textos secundários do diálogo escuro
+_TOQUE_FORA = "#A1A1AA"  # textos secundários do diálogo escuro
 
 
 async def _copiar(page, texto: str) -> None:
@@ -37,7 +37,7 @@ async def _compartilhar(texto: str) -> None:
 
 
 def _linha(rotulo: str, valor) -> ft.Text:
-    return ft.Text(f"{rotulo}: {valor or '—'}", size=12, color="#E5E7EB", selectable=True)
+    return ft.Text(f"{rotulo}: {valor or '—'}", size=12, color="#E4E4E7", selectable=True)
 
 
 def _secao(titulo: str) -> ft.Text:
@@ -74,7 +74,7 @@ def _erro_registrado(item: dict) -> ft.Container:
         blocos.append(
             ft.ExpansionTile(
                 title=ft.Text(t("Por onde passou"), size=12, color=_TOQUE_FORA),
-                controls=[ft.Text("\n".join(rastro), size=11, color="#E5E7EB", selectable=True)],
+                controls=[ft.Text("\n".join(rastro), size=11, color="#E4E4E7", selectable=True)],
                 dense=True,
                 tile_padding=0,
                 icon_color=_TOQUE_FORA,
@@ -88,7 +88,7 @@ def open_diagnostico(page, ao_limpar=None):
     """Abre o diálogo do Diagnóstico. `ao_limpar` é chamado depois de
     apagar os registros (o menu Conta atualiza a quantidade)."""
     estado = {"aberto": True}
-    notice = ft.Text(t(_AVISO), size=12, color="#D1D5DB")
+    notice = ft.Text(t(_AVISO), size=12, color="#D4D4D8")
     body = ft.Column(tight=True, spacing=6)
     copy_button = ft.TextButton(t("Copiar relatório"))
     share_button = ft.TextButton(t("Compartilhar"), icon=ft.Icons.SHARE_OUTLINED)
@@ -130,7 +130,7 @@ def open_diagnostico(page, ao_limpar=None):
                 blocos.append(_erro_registrado(item))
         else:
             blocos.append(
-                ft.Text(t("Nenhum erro registrado desde a última limpeza."), size=12, color="#E5E7EB", selectable=True)
+                ft.Text(t("Nenhum erro registrado desde a última limpeza."), size=12, color="#E4E4E7", selectable=True)
             )
         body.controls = blocos
         clear_button.visible = bool(erros) and ao_limpar is not None

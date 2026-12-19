@@ -25,13 +25,14 @@ ESPACO = 4
 ALTURA_CELULA = 12
 LARGURA_AVE = 84  # a casa da ave consultada não estica a página toda
 
-VIOLETA = (124, 58, 237)
-VIOLETA_ESCURO = (76, 29, 149)
-FUNDO_CRIADOR = (237, 233, 254)
-COR_TEXTO = (17, 24, 39)
-COR_SUAVE = (107, 114, 128)
-COR_LINHA = (229, 231, 235)
-COR_VAZIO = (249, 250, 251)
+# A tinta dos documentos é o preto da marca, o mesmo do site e do servidor (#09090B).
+TINTA = (9, 9, 11)
+# Fundo cinza claro da faixa do criador.
+FUNDO_SUAVE = (244, 244, 245)
+COR_TEXTO = (9, 9, 11)
+COR_SUAVE = (113, 113, 122)
+COR_LINHA = (228, 228, 231)
+COR_VAZIO = (250, 250, 250)
 COR_AVISO = (254, 243, 199)
 TEXTO_AVISO = (146, 64, 14)
 
@@ -130,10 +131,10 @@ class Documento(FPDF):
 
 
 def cabecalho(pdf, titulo: str, subtitulo: str, preferencias: dict) -> float:
-    """Faixa violeta com o título do documento e, quando o Perfil tem, o
+    """Faixa preta com o título do documento e, quando o Perfil tem, o
     criador. É o mesmo cabeçalho do pedigree e da ficha de anotações.
     Devolve a altura já usada (em mm)."""
-    pdf.set_fill_color(*VIOLETA)
+    pdf.set_fill_color(*TINTA)
     pdf.rect(0, 0, LARGURA, 30, style="F")
     pdf.set_text_color(255, 255, 255)
     pdf.set_xy(MARGEM, 7)
@@ -150,9 +151,9 @@ def cabecalho(pdf, titulo: str, subtitulo: str, preferencias: dict) -> float:
     if not criador:
         return altura
     faixa = 6.5 * len(criador) + 5
-    pdf.set_fill_color(*FUNDO_CRIADOR)
+    pdf.set_fill_color(*FUNDO_SUAVE)
     pdf.rect(0, altura, LARGURA, faixa, style="F")
-    pdf.set_text_color(*VIOLETA_ESCURO)
+    pdf.set_text_color(*TINTA)
     pdf.set_xy(MARGEM, altura + 2.5)
     for indice, linha in enumerate(criador):
         pdf.set_font("Helvetica", "B" if indice == 0 else "", 11 if indice == 0 else 9.5)
@@ -185,7 +186,7 @@ def _celula(pdf, x: float, y: float, largura: float, no, destaque: bool = False)
 
     pdf.set_fill_color(255, 255, 255)
     pdf.rect(x, y, largura, ALTURA_CELULA, style="FD")
-    pdf.set_fill_color(*VIOLETA if destaque else CORES_SEXO.get(ave.get("sexo"), CORES_SEXO[""]))
+    pdf.set_fill_color(*TINTA if destaque else CORES_SEXO.get(ave.get("sexo"), CORES_SEXO[""]))
     pdf.rect(x, y, 1.8, ALTURA_CELULA, style="F")
     pdf.set_text_color(*COR_TEXTO)
     pdf.set_font("Helvetica", "B", 10.5 if destaque else 9.5)
@@ -218,7 +219,7 @@ def gerar(ave: dict, obter_ave, preferencias: dict = None, emitido_em=None) -> b
     # quebra linha sozinho)
     pdf.set_xy(MARGEM, topo + 7)
     pdf.set_font("Helvetica", "B", 7.5)
-    pdf.set_text_color(*VIOLETA)
+    pdf.set_text_color(*TINTA)
     pdf.cell(0, 5, t("AVE CONSULTADA"))
     pdf.ln(5.5)
     pdf.set_font("Helvetica", "B", 18)

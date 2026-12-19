@@ -329,7 +329,7 @@ def test_dialogo_mostra_lista_e_entrega_relatorio():
                 return "\n".join(_controles.textos(dialog))
 
             ok(page.dialogos == [dialog], "o diálogo abre na página")
-            ok(dialog.bgcolor == "#1F2937" and dialog.scrollable, "no formato do app modelo: diálogo escuro, que rola")
+            ok(dialog.bgcolor == "#09090B" and dialog.scrollable, "no formato do app modelo: diálogo escuro, que rola")
             ok("Tela aberta: Painel" in _texto(), f"a tela aberta aparece: {_texto()[:120]}")
             ok(f"Versão: {APP_NAME} {APP_VERSION}" in _texto(), "a versão do app aparece")
             ok("online" in _texto() or "offline" in _texto(), "a situação da sincronização aparece")

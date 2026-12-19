@@ -29,7 +29,7 @@ from services.i18n import t
 
 
 def _sexo_e_status(ave: dict) -> ft.Row:
-    cor = SEXO_CORES.get(ave.get("sexo"), "#9CA3AF")
+    cor = SEXO_CORES.get(ave.get("sexo"), "#A1A1AA")
     no_plantel = not ave.get("saida_tipo")
     chip_sexo = ft.Container(
         padding=ft.padding.symmetric(horizontal=11, vertical=5),
@@ -40,7 +40,7 @@ def _sexo_e_status(ave: dict) -> ft.Row:
     chip_status = ft.Container(
         padding=ft.padding.symmetric(horizontal=11, vertical=5),
         border_radius=ft.border_radius.all(20),
-        bgcolor=COLOR_SUCCESS if no_plantel else "#9CA3AF",
+        bgcolor=COLOR_SUCCESS if no_plantel else "#A1A1AA",
         content=ft.Text(domain.status_ave(ave), size=10.5, color=COLOR_WHITE, weight=ft.FontWeight.BOLD),
     )
     return ft.Row([chip_sexo, ft.Container(width=8), chip_status], spacing=0)
@@ -164,7 +164,8 @@ def AveFichaScreen(
     def _genealogia(e=None):
         on_consultar(ave)
 
-    editar_btn = BotaoPrimario(t("Editar ave"), _editar)
+    # Os botões ficam fora dos cartões, sobre o fundo escuro.
+    editar_btn = BotaoPrimario(t("Editar ave"), _editar, sobre_escuro=True)
     genealogia_btn = botao_contorno(t("Ver genealogia"), ft.Icons.ACCOUNT_TREE, _genealogia)
     excluir_btn = ft.TextButton(
         t("Excluir esta ave"), style=ft.ButtonStyle(color=COLOR_ERROR), on_click=lambda e: on_excluir(ave)

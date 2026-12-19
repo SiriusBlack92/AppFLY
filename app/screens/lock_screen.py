@@ -9,7 +9,7 @@
 # ============================================================
 import flet as ft
 from components.form import link
-from config import APP_NAME, COLOR_SURFACE, COLOR_WHITE
+from config import APP_NAME, COLOR_PRETO, COLOR_SURFACE, COLOR_SURFACE_LIGHT, COLOR_TEXT_ON_DARK_SOFT, COLOR_WHITE
 from services.i18n import t
 
 
@@ -18,9 +18,9 @@ def LockScreen(page: ft.Page, on_desbloquear, on_usar_senha) -> ft.Container:
         width=96,
         height=96,
         border_radius=48,
-        bgcolor="#374151",
+        bgcolor=COLOR_SURFACE_LIGHT,
         alignment=ft.alignment.center,
-        content=ft.Icon(ft.Icons.LOCK_OUTLINE, size=44, color="#C4B5FD"),
+        content=ft.Icon(ft.Icons.LOCK_OUTLINE, size=44, color=COLOR_WHITE),
     )
 
     def _pedir_digital(e=None):
@@ -38,21 +38,18 @@ def LockScreen(page: ft.Page, on_desbloquear, on_usar_senha) -> ft.Container:
             ),
         )
 
+    # O botão vive direto no fundo preto: ali o destaque é invertido, e ele é branco.
     desbloquear = ft.Container(
         height=50,
         width=300,
         border_radius=ft.border_radius.all(14),
-        gradient=ft.LinearGradient(
-            begin=ft.alignment.top_left,
-            end=ft.alignment.bottom_right,
-            colors=["#7C3AED", "#2563EB"],
-        ),
+        bgcolor=COLOR_WHITE,
         ink=True,
         on_click=_pedir_digital,
         content=ft.Row(
             [
-                ft.Icon(ft.Icons.FINGERPRINT, size=22, color=COLOR_WHITE),
-                ft.Text(t("Desbloquear com digital"), size=15, weight=ft.FontWeight.BOLD, color=COLOR_WHITE),
+                ft.Icon(ft.Icons.FINGERPRINT, size=22, color=COLOR_PRETO),
+                ft.Text(t("Desbloquear com digital"), size=15, weight=ft.FontWeight.BOLD, color=COLOR_PRETO),
             ],
             alignment=ft.MainAxisAlignment.CENTER,
             spacing=10,
@@ -82,13 +79,13 @@ def LockScreen(page: ft.Page, on_desbloquear, on_usar_senha) -> ft.Container:
                 ft.Text(
                     t("Confirme sua digital para ver o seu plantel."),
                     size=13,
-                    color="#9CA3AF",
+                    color=COLOR_TEXT_ON_DARK_SOFT,
                     text_align=ft.TextAlign.CENTER,
                 ),
                 ft.Container(height=28),
                 desbloquear,
                 ft.Container(height=10),
-                link(t("Entrar com a senha"), on_usar_senha),
+                link(t("Entrar com a senha"), on_usar_senha, cor=COLOR_WHITE),
             ],
         ),
     )

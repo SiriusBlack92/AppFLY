@@ -18,7 +18,7 @@ from components.form import (
     titulo_cartao,
 )
 from components.loading import snack_success
-from config import COLOR_VIOLET
+from config import COLOR_WHITE
 from services.i18n import t
 
 
@@ -55,7 +55,8 @@ def VerifyEmailScreen(page: ft.Page, email: str, on_confirmar, on_reenviar, on_d
     botao = BotaoPrimario(t("Confirmar e-mail"), _confirmar)
     f_codigo.on_submit = _confirmar
 
-    depois = ft.TextButton(t("Agora não"), style=ft.ButtonStyle(color=COLOR_VIOLET), on_click=lambda e: on_depois())
+    # Os dois links ficam fora do cartão, sobre o fundo escuro: o destaque deles é o cinza claro.
+    depois = ft.TextButton(t("Agora não"), style=ft.ButtonStyle(color=COLOR_WHITE), on_click=lambda e: on_depois())
 
     return tela_fluxo(
         page,
@@ -71,6 +72,6 @@ def VerifyEmailScreen(page: ft.Page, email: str, on_confirmar, on_reenviar, on_d
         ),
         ft.Container(height=4),
         cartao(*titulo_cartao(t("Informe o código")), f_codigo, botao.controle),
-        ft.TextButton(t("Reenviar código"), style=ft.ButtonStyle(color=COLOR_VIOLET), on_click=_reenviar),
+        ft.TextButton(t("Reenviar código"), style=ft.ButtonStyle(color=COLOR_WHITE), on_click=_reenviar),
         depois,
     )

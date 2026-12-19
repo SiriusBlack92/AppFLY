@@ -17,8 +17,7 @@ from services.pedigree_pdf import (
     COR_TEXTO,
     LARGURA,
     MARGEM,
-    VIOLETA,
-    VIOLETA_ESCURO,
+    TINTA,
     Documento,
     cabe,
     cabecalho,
@@ -60,7 +59,7 @@ def _bloco(pdf, acasalamento: dict, obter_ave, y: float):
 
     # ---- barra de título: gaiola à esquerda, casal à direita
     pdf.set_fill_color(*FUNDO_TITULO)
-    pdf.set_draw_color(*VIOLETA)
+    pdf.set_draw_color(*TINTA)
     pdf.rect(MARGEM, y, largura, 8.5, style="FD")
     pdf.set_xy(MARGEM + 2, y + 1)
     pdf.set_font("Helvetica", "B", 10.5)
@@ -115,7 +114,7 @@ def gerar_ficha(acasalamentos: list, obter_ave, preferencias: dict = None, ano=N
         if numero and numero % POR_PAGINA == 0:
             # As páginas seguintes trazem uma faixa fina com o título.
             pdf.add_page()
-            pdf.set_fill_color(*VIOLETA_ESCURO)
+            pdf.set_fill_color(*TINTA)
             pdf.rect(0, 0, LARGURA, 7, style="F")
             pdf.set_xy(MARGEM, 1.2)
             pdf.set_font("Helvetica", "B", 9.5)

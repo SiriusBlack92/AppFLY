@@ -9,7 +9,7 @@
 # (services/i18n.py) e vai para o servidor no cabeçalho Accept-Language.
 # ============================================================
 import flet as ft
-from config import COLOR_SURFACE, COLOR_VIOLET, COLOR_WHITE
+from config import COLOR_SURFACE, COLOR_TEXT_ON_DARK_SOFT, COLOR_WHITE
 from services import i18n
 from services.i18n import t
 
@@ -52,11 +52,13 @@ def trocar_idioma(page, codigo: str) -> bool:
 def _opcao(codigo: str, atual: str, ao_escolher) -> ft.Container:
     """Uma linha da lista: bandeira, nome do idioma e a marca do idioma em uso."""
     em_uso = codigo == atual
+    # O diálogo é preto: o idioma em uso fica sobre um véu branco, com a marca branca.
     return ft.Container(
         ink=True,
         border_radius=10,
+        bgcolor="#1AFFFFFF" if em_uso else None,
         padding=ft.padding.symmetric(horizontal=12, vertical=10),
-        border=ft.border.all(1.5, COLOR_VIOLET) if em_uso else None,
+        border=ft.border.all(1, COLOR_WHITE) if em_uso else None,
         on_click=lambda e, c=codigo: ao_escolher(c),
         content=ft.Row(
             [
@@ -68,7 +70,7 @@ def _opcao(codigo: str, atual: str, ao_escolher) -> ft.Container:
                     color=COLOR_WHITE,
                     expand=True,
                 ),
-                ft.Icon(ft.Icons.CHECK_CIRCLE, size=18, color=COLOR_VIOLET) if em_uso else ft.Container(width=18),
+                ft.Icon(ft.Icons.CHECK_CIRCLE, size=18, color=COLOR_WHITE) if em_uso else ft.Container(width=18),
             ],
             spacing=12,
         ),
@@ -114,7 +116,7 @@ def bandeiras_do_idioma(ao_escolher) -> ft.Column:
         [
             ft.Row(
                 [
-                    ft.Icon(ft.Icons.LANGUAGE, size=19, color="#C4B5FD"),
+                    ft.Icon(ft.Icons.LANGUAGE, size=19, color="#D4D4D8"),
                     ft.Text(
                         t("Idioma"),
                         size=14,
@@ -122,7 +124,7 @@ def bandeiras_do_idioma(ao_escolher) -> ft.Column:
                         weight=ft.FontWeight.W_600,
                         expand=True,
                     ),
-                    ft.Text(i18n.nome_do_idioma(atual), size=12, color="#9CA3AF"),
+                    ft.Text(i18n.nome_do_idioma(atual), size=12, color=COLOR_TEXT_ON_DARK_SOFT),
                 ],
                 spacing=12,
             ),
@@ -132,7 +134,7 @@ def bandeiras_do_idioma(ao_escolher) -> ft.Column:
                         ink=True,
                         border_radius=8,
                         padding=ft.padding.all(3),
-                        border=ft.border.all(2, COLOR_VIOLET) if dados[0] == atual else None,
+                        border=ft.border.all(2, COLOR_WHITE) if dados[0] == atual else None,
                         tooltip=i18n.nome_do_idioma(dados[0]),
                         on_click=lambda e, c=dados[0]: ao_escolher(c),
                         content=bandeira(dados[0]),

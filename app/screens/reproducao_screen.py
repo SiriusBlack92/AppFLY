@@ -20,7 +20,7 @@ from components.form import BotaoPrimario, acompanhar, rodar_acao, vazio
 from components.loading import snack_info
 from components.mating_card import mating_card
 from components.pickers import escolher_ano
-from config import COLOR_BG, COLOR_SURFACE, COLOR_TEXT_LIGHT, COLOR_VIOLET, COLOR_WHITE
+from config import COLOR_BG, COLOR_PRETO, COLOR_SURFACE, COLOR_TEXT_LIGHT, COLOR_WHITE
 from services import diagnostico, domain, reproducao_pdf
 from services.i18n import t
 
@@ -34,7 +34,7 @@ def _seta(icone, ao_tocar) -> ft.Control:
         border_radius=10,
         ink=True,
         on_click=ao_tocar,
-        content=ft.Icon(icone, color="#D1D5DB", size=22),
+        content=ft.Icon(icone, color="#D4D4D8", size=22),
         alignment=ft.alignment.center,
     )
 
@@ -112,7 +112,7 @@ def ReproducaoScreen(page: ft.Page, store, on_novo, on_abrir, on_gerar_ficha) ->
 
     seletor_ano = ft.Row(
         controls=[
-            ft.Text(t("Acasalamentos de"), size=12.5, color="#9CA3AF"),
+            ft.Text(t("Acasalamentos de"), size=12.5, color="#A1A1AA"),
             _seta(ft.Icons.CHEVRON_LEFT, lambda e: _mudar_ano(estado["ano"] - 1)),
             ft.Container(
                 ink=True,
@@ -156,11 +156,11 @@ def ReproducaoScreen(page: ft.Page, store, on_novo, on_abrir, on_gerar_ficha) ->
         height=50,
         border_radius=14,
         ink=True,
-        border=ft.border.all(1.2, COLOR_VIOLET),
+        border=ft.border.all(1.2, COLOR_PRETO),
         bgcolor=COLOR_WHITE,
         tooltip=t("Ficha de anotações para impressão"),
         on_click=_ficha,
-        content=ft.Icon(ft.Icons.PRINT_OUTLINED, color=COLOR_VIOLET, size=22),
+        content=ft.Icon(ft.Icons.PRINT_OUTLINED, color=COLOR_PRETO, size=22),
         alignment=ft.alignment.center,
     )
 
