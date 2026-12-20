@@ -52,7 +52,7 @@ servidor). O que o app escreve durante o uso fica guardado em
 
 O servidor roda no computador e o celular fala com ele pela mesma rede.
 
-1. No computador, dê dois cliques em `..\PlataformaFLY\start.bat` (ou `..\PlataformaFLY\backend\iniciar_servidor.bat`).
+1. No computador, dê dois cliques em `..\PlataformaFLY\iniciar_plataforma.bat` (ou `..\PlataformaFLY\backend\iniciar_servidor.bat`).
    A janela mostra o endereço do computador na rede, por exemplo
    `http://192.168.15.8:8000`.
 2. Gere o APK de teste uma vez, apontando para esse endereço:
